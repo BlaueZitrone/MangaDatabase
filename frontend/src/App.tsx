@@ -4,9 +4,9 @@ import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
 import { MangaDetail } from './pages/MangaDetail';
 import { MangaForm } from './pages/MangaForm';
+import { AuthorDetail } from './pages/AuthorDetail';
 
 // Placeholder Pages
-const AuthorDetail = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Author Detail</h1></div>;
 const Settings = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Settings</h1></div>;
 
 function App() {

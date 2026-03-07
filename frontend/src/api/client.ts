@@ -72,3 +72,12 @@ export async function uploadCover(mangaId: number | string, languageCode: string
     if (!res.ok) throw new Error('Failed to upload cover');
     return res.json();
 }
+
+export async function fetchAuthor(id: number | string): Promise<unknown> {
+    const res = await fetch(`${API_BASE}/authors/${id}`);
+    if (!res.ok) {
+        if (res.status === 404) throw new Error('Author not found');
+        throw new Error('Failed to fetch author details');
+    }
+    return res.json();
+}
