@@ -3,10 +3,10 @@ import './i18n';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
 import { MangaDetail } from './pages/MangaDetail';
+import { MangaForm } from './pages/MangaForm';
 
 // Placeholder Pages
 const AuthorDetail = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Author Detail</h1></div>;
-const AddEditManga = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Add/Edit Manga Form</h1></div>;
 const Settings = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Settings</h1></div>;
 
 function App() {
@@ -16,8 +16,8 @@ function App() {
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Home />} />
           <Route path="manga/:id" element={<MangaDetail />} />
-          <Route path="manga/edit/:id" element={<AddEditManga />} />
-          <Route path="add" element={<AddEditManga />} />
+          <Route path="manga/edit/:id" element={<MangaForm />} />
+          <Route path="add" element={<MangaForm />} />
           <Route path="author/:id" element={<AuthorDetail />} />
           <Route path="settings" element={<Settings />} />
         </Route>

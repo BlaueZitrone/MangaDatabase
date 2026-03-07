@@ -27,3 +27,48 @@ export async function fetchManga(id: number | string): Promise<Manga> {
     }
     return res.json();
 }
+
+export async function createManga(data: Partial<Manga>): Promise<Manga> {
+    const res = await fetch(`${API_BASE}/manga`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to create manga');
+    return res.json();
+}
+
+export async function updateManga(id: number | string, data: Partial<Manga>): Promise<Manga> {
+    const res = await fetch(`${API_BASE}/manga/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to update manga');
+    return res.json();
+}
+
+export async function fetchPresetTags(): Promise<unknown> {
+    const res = await fetch(`${API_BASE}/tags/presets`);
+    if (!res.ok) throw new Error('Failed to fetch tags');
+    return res.json();
+}
+
+export async function searchAuthors(q: string): Promise<unknown[]> {
+    const res = await fetch(`${API_BASE}/authors/search?q=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error('Failed to search authors');
+    return res.json();
+}
+
+export async function uploadCover(mangaId: number | string, languageCode: string, file: File): Promise<unknown> {
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('language_code', languageCode);
+
+    const res = await fetch(`${API_BASE}/images/cover/${mangaId}`, {
+        method: 'POST',
+        body: formData,
+    });
+    if (!res.ok) throw new Error('Failed to upload cover');
+    return res.json();
+}
