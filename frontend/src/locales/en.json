@@ -1,0 +1,13 @@
+{
+    "nav": {
+        "home": "Home",
+        "authors": "Authors",
+        "add_manga": "Add Manga",
+        "settings": "Settings"
+    },
+    "common": {
+        "search": "Search...",
+        "loading": "Loading...",
+        "error": "An error occurred"
+    }
+}

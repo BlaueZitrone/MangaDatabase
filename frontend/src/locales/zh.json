@@ -1,0 +1,13 @@
+{
+    "nav": {
+        "home": "首页",
+        "authors": "作者",
+        "add_manga": "添加漫画",
+        "settings": "设置"
+    },
+    "common": {
+        "search": "搜索...",
+        "loading": "加载中...",
+        "error": "发生错误"
+    }
+}
