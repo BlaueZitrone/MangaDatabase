@@ -39,9 +39,11 @@ func New(dataDir string, migrationsDir string) (*DB, error) {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
 
-	// Set connection pool settings for SQLite
-	db.SetMaxOpenConns(1) // SQLite only supports one writer at a time
-	db.SetMaxIdleConns(1)
+	// Set connection pool settings for SQLite with WAL mode
+	// WAL mode supports concurrent readers, so we can have multiple open connections
+	// Only one writer at a time, but reads don't block reads
+	db.SetMaxOpenConns(4)
+	db.SetMaxIdleConns(2)
 
 	wrappedDB := &DB{db}
 

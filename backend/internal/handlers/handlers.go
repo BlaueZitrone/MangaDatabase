@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"mangadatabase/internal/database"
 )
@@ -25,6 +26,12 @@ func New(db *database.DB, dataDir string) *Handler {
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	// Health check
 	mux.HandleFunc("GET /api/health", h.HealthCheck)
+
+	// Register all route groups
+	h.RegisterMangaRoutes(mux)
+	h.RegisterAuthorRoutes(mux)
+	h.RegisterTagRoutes(mux)
+	h.RegisterImageRoutes(mux)
 
 	// Image serving
 	mux.Handle("GET /images/", http.StripPrefix("/images/",
@@ -58,4 +65,17 @@ func respondError(w http.ResponseWriter, status int, message string) {
 func decodeJSON(r *http.Request, v interface{}) error {
 	defer r.Body.Close()
 	return json.NewDecoder(r.Body).Decode(v)
+}
+
+// splitAndTrim splits a string by separator and trims whitespace from each part.
+func splitAndTrim(s string, sep string) []string {
+	parts := strings.Split(s, sep)
+	var result []string
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			result = append(result, p)
+		}
+	}
+	return result
 }

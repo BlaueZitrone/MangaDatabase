@@ -1,0 +1,161 @@
+package handlers
+
+import (
+	"net/http"
+	"strconv"
+
+	"mangadatabase/internal/models"
+)
+
+// RegisterMangaRoutes registers manga-related API routes.
+func (h *Handler) RegisterMangaRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/manga", h.CreateManga)
+	mux.HandleFunc("GET /api/manga", h.ListManga)
+	mux.HandleFunc("GET /api/manga/{id}", h.GetManga)
+	mux.HandleFunc("PUT /api/manga/{id}", h.UpdateManga)
+	mux.HandleFunc("DELETE /api/manga/{id}", h.DeleteManga)
+}
+
+// CreateManga handles POST /api/manga
+func (h *Handler) CreateManga(w http.ResponseWriter, r *http.Request) {
+	var req models.CreateMangaRequest
+	if err := decodeJSON(r, &req); err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid request body: "+err.Error())
+		return
+	}
+
+	if len(req.Titles) == 0 {
+		respondError(w, http.StatusBadRequest, "At least one title is required")
+		return
+	}
+	if req.OriginalLanguage == "" {
+		respondError(w, http.StatusBadRequest, "Original language is required")
+		return
+	}
+
+	manga, err := h.DB.CreateManga(&req)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to create manga: "+err.Error())
+		return
+	}
+
+	respondJSON(w, http.StatusCreated, manga)
+}
+
+// GetManga handles GET /api/manga/{id}
+func (h *Handler) GetManga(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid manga ID")
+		return
+	}
+
+	manga, err := h.DB.GetManga(id)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to get manga: "+err.Error())
+		return
+	}
+	if manga == nil {
+		respondError(w, http.StatusNotFound, "Manga not found")
+		return
+	}
+
+	respondJSON(w, http.StatusOK, manga)
+}
+
+// UpdateManga handles PUT /api/manga/{id}
+func (h *Handler) UpdateManga(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid manga ID")
+		return
+	}
+
+	var req models.CreateMangaRequest
+	if err := decodeJSON(r, &req); err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid request body: "+err.Error())
+		return
+	}
+
+	if len(req.Titles) == 0 {
+		respondError(w, http.StatusBadRequest, "At least one title is required")
+		return
+	}
+
+	manga, err := h.DB.UpdateManga(id, &req)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to update manga: "+err.Error())
+		return
+	}
+
+	respondJSON(w, http.StatusOK, manga)
+}
+
+// DeleteManga handles DELETE /api/manga/{id}
+func (h *Handler) DeleteManga(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid manga ID")
+		return
+	}
+
+	if err := h.DB.DeleteManga(id); err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to delete manga: "+err.Error())
+		return
+	}
+
+	respondJSON(w, http.StatusOK, map[string]string{"message": "Manga deleted"})
+}
+
+// ListManga handles GET /api/manga with query params for search, filter, sort, paginate.
+func (h *Handler) ListManga(w http.ResponseWriter, r *http.Request) {
+	q := &models.MangaListQuery{
+		Search:   r.URL.Query().Get("search"),
+		Status:   r.URL.Query().Get("status"),
+		Language: r.URL.Query().Get("language"),
+		SortBy:   r.URL.Query().Get("sort_by"),
+		Order:    r.URL.Query().Get("order"),
+	}
+
+	if v := r.URL.Query().Get("page"); v != "" {
+		q.Page, _ = strconv.Atoi(v)
+	}
+	if v := r.URL.Query().Get("page_size"); v != "" {
+		q.PageSize, _ = strconv.Atoi(v)
+	}
+	if v := r.URL.Query().Get("author_id"); v != "" {
+		id, _ := strconv.ParseInt(v, 10, 64)
+		q.AuthorID = &id
+	}
+	if v := r.URL.Query().Get("year_from"); v != "" {
+		y, _ := strconv.Atoi(v)
+		q.YearFrom = &y
+	}
+	if v := r.URL.Query().Get("year_to"); v != "" {
+		y, _ := strconv.Atoi(v)
+		q.YearTo = &y
+	}
+
+	// Parse tag_ids (comma-separated)
+	if v := r.URL.Query().Get("tag_ids"); v != "" {
+		for _, s := range splitAndTrim(v, ",") {
+			id, err := strconv.ParseInt(s, 10, 64)
+			if err == nil {
+				q.TagIDs = append(q.TagIDs, id)
+			}
+		}
+	}
+
+	// Parse custom_tags (comma-separated)
+	if v := r.URL.Query().Get("custom_tags"); v != "" {
+		q.CustomTagNames = splitAndTrim(v, ",")
+	}
+
+	result, err := h.DB.ListManga(q)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to list manga: "+err.Error())
+		return
+	}
+
+	respondJSON(w, http.StatusOK, result)
+}
