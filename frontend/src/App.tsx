@@ -2,9 +2,9 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './i18n';
 import { MainLayout } from './layouts/MainLayout';
 import { Home } from './pages/Home';
+import { MangaDetail } from './pages/MangaDetail';
 
 // Placeholder Pages
-const MangaDetail = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Manga Detail</h1></div>;
 const AuthorDetail = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Author Detail</h1></div>;
 const AddEditManga = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Add/Edit Manga Form</h1></div>;
 const Settings = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Settings</h1></div>;

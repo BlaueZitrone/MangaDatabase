@@ -33,6 +33,13 @@ export interface CustomTag {
     created_at: string;
 }
 
+export interface ExternalLink {
+    id: number;
+    manga_id: number;
+    label: string;
+    url: string;
+}
+
 export interface Rating {
     id: number;
     manga_id: number;
@@ -62,6 +69,7 @@ export interface Manga {
     authors: AuthorBrief[];
     preset_tags: PresetTag[];
     custom_tags: CustomTag[];
+    external_links: ExternalLink[];
 
     rating?: Rating;
 
