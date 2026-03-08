@@ -15,7 +15,7 @@ import (
 
 func main() {
 	// Command-line flags
-	port := flag.Int("port", 8080, "Server port")
+	port := flag.Int("port", 8081, "Server port")
 	dataDir := flag.String("data", "", "Data directory path (default: ../data relative to binary)")
 	flag.Parse()
 

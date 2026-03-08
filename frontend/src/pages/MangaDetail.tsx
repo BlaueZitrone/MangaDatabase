@@ -9,7 +9,7 @@ import './MangaDetail.css';
 
 export function MangaDetail() {
     const { id } = useParams<{ id: string }>();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
 
     const [manga, setManga] = useState<Manga | null>(null);
     const [loading, setLoading] = useState(true);
@@ -41,7 +41,7 @@ export function MangaDetail() {
         return (
             <div className="p-12 text-center">
                 <div className="text-danger mb-4">{error || 'Manga not found'}</div>
-                <Link to="/" className="btn btn-primary"><ArrowLeft size={16} /> Back to Library</Link>
+                <Link to="/" className="btn btn-primary"><ArrowLeft size={16} /> {t('detail.back_to_library')}</Link>
             </div>
         );
     }
@@ -90,7 +90,7 @@ export function MangaDetail() {
 
                     <div className="meta-grid mb-8">
                         <div className="meta-item">
-                            <span className="meta-label">Authors</span>
+                            <span className="meta-label">{t('detail.authors_label')}</span>
                             <div className="meta-value flex gap-2">
                                 {manga.authors?.length > 0 ? manga.authors.map(a => (
                                     <Link key={a.id} to={`/author/${a.id}`} className="author-link">
@@ -101,23 +101,25 @@ export function MangaDetail() {
                         </div>
 
                         <div className="meta-item">
-                            <span className="meta-label">Progress</span>
+                            <span className="meta-label">{t('detail.progress_label')}</span>
                             <div className="meta-value flex items-center gap-2">
                                 <BookOpen size={16} className="text-primary" />
-                                {manga.reading_progress || 0} {manga.latest_chapter ? `/ ${manga.latest_chapter}` : 'chapters read'}
+                                {manga.reading_progress || 0} {manga.latest_chapter ? `/ ${manga.latest_chapter}` : ''}
                             </div>
                         </div>
                     </div>
 
                     {(manga.preset_tags?.length > 0 || manga.custom_tags?.length > 0) && (
                         <div className="tags-section mb-8">
-                            <h3 className="section-title">Tags</h3>
+                            <h3 className="section-title">{t('detail.tags_label')}</h3>
                             <div className="tags-list">
-                                {manga.preset_tags?.map(t => (
-                                    <span key={`p-${t.id}`} className="tag preset-tag">{t.display_name_en}</span>
+                                {manga.preset_tags?.map(tObj => (
+                                    <span key={`p-${tObj.id}`} className="tag preset-tag">
+                                        {i18n.language.startsWith('zh') ? tObj.display_name_zh : tObj.display_name_en}
+                                    </span>
                                 ))}
-                                {manga.custom_tags?.map(t => (
-                                    <span key={`c-${t.id}`} className="tag custom-tag">{t.name}</span>
+                                {manga.custom_tags?.map(tObj => (
+                                    <span key={`c-${tObj.id}`} className="tag custom-tag">{tObj.name}</span>
                                 ))}
                             </div>
                         </div>
@@ -125,7 +127,7 @@ export function MangaDetail() {
 
                     {manga.personal_notes && (
                         <div className="notes-section mb-8">
-                            <h3 className="section-title">Personal Notes</h3>
+                            <h3 className="section-title">{t('detail.personal_notes_label')}</h3>
                             <div className="notes-content card p-4 text-secondary">
                                 {manga.personal_notes}
                             </div>
@@ -134,7 +136,7 @@ export function MangaDetail() {
 
                     {manga.external_links?.length > 0 && (
                         <div className="links-section">
-                            <h3 className="section-title">External Links</h3>
+                            <h3 className="section-title">{t('detail.external_links_label')}</h3>
                             <div className="links-list flex gap-3">
                                 {manga.external_links.map(link => (
                                     <a

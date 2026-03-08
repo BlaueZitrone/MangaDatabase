@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173` (frontend) with API at `http://localhost:8080`.
+The app will be available at `http://localhost:5173` (frontend) with API at `http://localhost:8081`.
 
 To access from other devices on your LAN, use your Mac's local IP address.
 

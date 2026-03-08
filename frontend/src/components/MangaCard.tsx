@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { Manga } from '../types/manga';
 import './MangaCard.css';
 
@@ -8,6 +9,7 @@ interface MangaCardProps {
 }
 
 export function MangaCard({ manga }: MangaCardProps) {
+    const { t } = useTranslation();
     const authorName = manga.authors?.length > 0 ? manga.authors[0].name : '';
     const score = manga.rating?.overall_enjoyment;
 
@@ -23,7 +25,7 @@ export function MangaCard({ manga }: MangaCardProps) {
                     />
                 ) : (
                     <div className="card-cover-placeholder">
-                        <span>No Cover</span>
+                        <span>{t('detail.no_cover')}</span>
                     </div>
                 )}
 
@@ -35,7 +37,7 @@ export function MangaCard({ manga }: MangaCardProps) {
                 )}
 
                 <div className={`card-status badge status-${manga.serialization_status}`}>
-                    {manga.serialization_status}
+                    {t(`status.${manga.serialization_status}`) || manga.serialization_status}
                 </div>
             </div>
 

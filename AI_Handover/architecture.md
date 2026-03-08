@@ -12,7 +12,7 @@ graph LR
         FE["React SPA<br/>TypeScript + Vite"]
     end
     subgraph Server ["macOS (Mac Mini)"]
-        BE["Go HTTP Server<br/>:8080"]
+        BE["Go HTTP Server<br/>:8081"]
         DB["SQLite DB<br/>data/manga.db"]
         FS["Filesystem<br/>data/images/"]
     end

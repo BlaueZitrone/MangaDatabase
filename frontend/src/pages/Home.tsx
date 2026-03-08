@@ -41,7 +41,7 @@ export function Home() {
     return (
         <div className="home-page animate-fade-in">
             <div className="page-header flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold">Library</h1>
+                <h1 className="text-2xl font-bold">{t('nav.library')}</h1>
 
                 <div className="header-actions flex items-center gap-3">
                     <select
@@ -49,10 +49,10 @@ export function Home() {
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
                     >
-                        <option value="">All Statuses</option>
-                        <option value="ongoing">Ongoing</option>
-                        <option value="completed">Completed</option>
-                        <option value="hiatus">Hiatus</option>
+                        <option value="">{t('filter.all_statuses')}</option>
+                        <option value="ongoing">{t('status.ongoing')}</option>
+                        <option value="completed">{t('status.completed')}</option>
+                        <option value="hiatus">{t('status.hiatus')}</option>
                     </select>
 
                     <select
@@ -60,15 +60,15 @@ export function Home() {
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value)}
                     >
-                        <option value="created_at">Recently Added</option>
-                        <option value="updated_at">Recently Updated</option>
-                        <option value="publication_year">Publication Year</option>
-                        <option value="overall_enjoyment">Top Rated</option>
+                        <option value="created_at">{t('sort.created_at')}</option>
+                        <option value="updated_at">{t('sort.updated_at')}</option>
+                        <option value="publication_year">{t('sort.publication_year')}</option>
+                        <option value="overall_enjoyment">{t('sort.overall_enjoyment')}</option>
                     </select>
 
                     <button className="btn btn-ghost filter-btn">
                         <Filter size={18} />
-                        <span className="hidden-sm">Filters</span>
+                        <span className="hidden-sm">{t('filter.filters')}</span>
                     </button>
                 </div>
             </div>

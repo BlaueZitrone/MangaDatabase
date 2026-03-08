@@ -22,7 +22,7 @@ export function Sidebar({ isOpen }: SidebarProps) {
         <aside className={classNames('sidebar', { 'sidebar-closed': !isOpen })}>
             <div className="sidebar-header">
                 <div className="logo-icon">M</div>
-                {isOpen && <span className="logo-text">MangaDB</span>}
+                {isOpen && <span className="logo-text">{t('nav.mangadb')}</span>}
             </div>
 
             <nav className="sidebar-nav">

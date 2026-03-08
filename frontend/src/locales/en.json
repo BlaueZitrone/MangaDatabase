@@ -3,11 +3,93 @@
         "home": "Home",
         "authors": "Authors",
         "add_manga": "Add Manga",
-        "settings": "Settings"
+        "library": "Library",
+        "settings": "Settings",
+        "mangadb": "MangaDB"
     },
     "common": {
         "search": "Search...",
         "loading": "Loading...",
-        "error": "An error occurred"
+        "error": "An error occurred",
+        "save": "Save",
+        "saving": "Saving...",
+        "cancel": "Cancel",
+        "back": "Back"
+    },
+    "form": {
+        "edit_manga": "Edit Manga",
+        "core_info": "Core Information",
+        "original_language": "Original Language",
+        "display_language": "Default Display Language",
+        "publication_year": "Publication Year",
+        "status": "Status",
+        "titles": "Titles",
+        "add_title": "Add Title",
+        "covers": "Covers",
+        "upload_cover": "Upload cover for {{lang}}",
+        "authors": "Authors",
+        "search_authors": "Search authors...",
+        "no_authors_selected": "No authors selected",
+        "tags": "Tags",
+        "tracking": "Tracking",
+        "reading_progress": "Reading Progress (Chapters)",
+        "latest_chapter": "Latest Released Chapter",
+        "personal_notes": "Personal Notes",
+        "notes_placeholder": "Add your notes here...",
+        "save_failed": "Save failed",
+        "upload_failed": "Upload failed",
+        "ratings": "Ratings",
+        "art_style": "Art Style",
+        "story": "Story",
+        "characters": "Characters",
+        "world_building": "World Building",
+        "emotional_impact": "Emotional Impact",
+        "overall_enjoyment": "Overall Enjoyment"
+    },
+    "status": {
+        "ongoing": "Ongoing",
+        "completed": "Completed",
+        "hiatus": "Hiatus",
+        "cancelled": "Cancelled"
+    },
+    "language": {
+        "ja": "Japanese (ja)",
+        "ko": "Korean (ko)",
+        "zh": "Chinese (zh)",
+        "en": "English (en)",
+        "other": "Other"
+    },
+    "category": {
+        "genre": "Genre",
+        "setting": "Setting",
+        "art_style": "Art Style",
+        "color": "Color",
+        "audience": "Audience",
+        "original_language": "Original Lang"
+    },
+    "detail": {
+        "back": "Back",
+        "back_to_library": "Back to Library",
+        "nationality": "Nationality",
+        "born": "Born",
+        "died": "Died",
+        "biography": "Biography",
+        "no_cover": "No Cover",
+        "rating_profile": "RATING PROFILE",
+        "authors_label": "Authors",
+        "progress_label": "Progress",
+        "tags_label": "Tags",
+        "personal_notes_label": "Personal Notes",
+        "external_links_label": "External Links"
+    },
+    "sort": {
+        "created_at": "Recently Added",
+        "updated_at": "Recently Updated",
+        "publication_year": "Publication Year",
+        "overall_enjoyment": "Top Rated"
+    },
+    "filter": {
+        "all_statuses": "All Statuses",
+        "filters": "Filters"
     }
 }

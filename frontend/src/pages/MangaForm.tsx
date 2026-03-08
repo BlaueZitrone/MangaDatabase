@@ -16,7 +16,7 @@ export function MangaForm() {
     const { id } = useParams<{ id: string }>();
     const isEdit = !!id;
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
 
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
@@ -69,8 +69,10 @@ export function MangaForm() {
     }, [authorSearchText]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        const target = e.target as HTMLInputElement;
+        const { name, value, type } = target;
+        const finalValue = type === 'number' ? (value === '' ? undefined : Number(value)) : value;
+        setFormData(prev => ({ ...prev, [name]: finalValue }));
     };
 
     const addTitleRow = () => {
@@ -107,6 +109,13 @@ export function MangaForm() {
                 titles: formData.titles?.filter(t => t.title.trim() !== '') || []
             };
 
+            // Clean default zero ratings if pristine
+            if (payload.rating && Object.values(payload.rating).every(v => v === 0 || v === undefined)) {
+                delete payload.rating;
+            } else if (payload.rating && isEdit) {
+                payload.rating.manga_id = Number(id);
+            }
+
             if (isEdit) {
                 result = await updateManga(id, payload);
             } else {
@@ -114,7 +123,7 @@ export function MangaForm() {
             }
             navigate(`/manga/${result.id}`);
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Save failed');
+            setError(err instanceof Error ? err.message : t('form.save_failed'));
         } finally {
             setSaving(false);
         }
@@ -130,7 +139,7 @@ export function MangaForm() {
                 </button>
                 <h1 className="text-2xl font-bold flex items-center gap-2">
                     <BookPlus className="text-primary" />
-                    {isEdit ? 'Edit Manga' : t('nav.add_manga')}
+                    {isEdit ? t('form.edit_manga') : t('nav.add_manga')}
                 </h1>
             </div>
 
@@ -140,36 +149,36 @@ export function MangaForm() {
 
                 {/* Core Info Section */}
                 <section className="form-section card">
-                    <h2 className="section-header">Core Information</h2>
+                    <h2 className="section-header">{t('form.core_info')}</h2>
                     <div className="form-grid">
                         <div className="form-group">
-                            <label>Original Language</label>
+                            <label>{t('form.original_language')}</label>
                             <select name="original_language" value={formData.original_language} onChange={handleChange} className="input">
-                                <option value="ja">Japanese (ja)</option>
-                                <option value="ko">Korean (ko)</option>
-                                <option value="zh">Chinese (zh)</option>
-                                <option value="en">English (en)</option>
+                                <option value="ja">{t('language.ja')}</option>
+                                <option value="ko">{t('language.ko')}</option>
+                                <option value="zh">{t('language.zh')}</option>
+                                <option value="en">{t('language.en')}</option>
                             </select>
                         </div>
                         <div className="form-group">
-                            <label>Default Display Language</label>
+                            <label>{t('form.display_language')}</label>
                             <select name="display_language" value={formData.display_language} onChange={handleChange} className="input">
-                                <option value="zh">Chinese</option>
-                                <option value="en">English</option>
-                                <option value="ja">Japanese</option>
+                                <option value="zh">{t('language.zh')}</option>
+                                <option value="en">{t('language.en')}</option>
+                                <option value="ja">{t('language.ja')}</option>
                             </select>
                         </div>
                         <div className="form-group">
-                            <label>Publication Year</label>
+                            <label>{t('form.publication_year')}</label>
                             <input type="number" name="publication_year" value={formData.publication_year || ''} onChange={handleChange} className="input" min="1950" max="2030" />
                         </div>
                         <div className="form-group">
-                            <label>Status</label>
+                            <label>{t('form.status')}</label>
                             <select name="serialization_status" value={formData.serialization_status} onChange={handleChange} className="input">
-                                <option value="ongoing">Ongoing</option>
-                                <option value="completed">Completed</option>
-                                <option value="hiatus">Hiatus</option>
-                                <option value="cancelled">Cancelled</option>
+                                <option value="ongoing">{t('status.ongoing')}</option>
+                                <option value="completed">{t('status.completed')}</option>
+                                <option value="hiatus">{t('status.hiatus')}</option>
+                                <option value="cancelled">{t('status.cancelled')}</option>
                             </select>
                         </div>
                     </div>
@@ -178,9 +187,9 @@ export function MangaForm() {
                 {/* Titles Section */}
                 <section className="form-section card">
                     <div className="flex justify-between items-center mb-4 border-bottom pb-4">
-                        <h2 className="text-lg font-bold">Titles</h2>
+                        <h2 className="text-lg font-bold">{t('form.titles')}</h2>
                         <button type="button" onClick={addTitleRow} className="btn btn-ghost text-sm">
-                            <Plus size={16} /> Add Title
+                            <Plus size={16} /> {t('form.add_title')}
                         </button>
                     </div>
 
@@ -213,7 +222,7 @@ export function MangaForm() {
                 {/* Covers Section */}
                 {isEdit && (
                     <section className="form-section card">
-                        <h2 className="section-header">Covers</h2>
+                        <h2 className="section-header">{t('form.covers')}</h2>
                         <div className="flex gap-4 items-center">
                             <input
                                 type="file"
@@ -228,7 +237,7 @@ export function MangaForm() {
                                             const data = await fetchManga(id);
                                             setFormData(data);
                                         } catch (err: unknown) {
-                                            setError(err instanceof Error ? err.message : 'Upload failed');
+                                            setError(err instanceof Error ? err.message : t('form.upload_failed'));
                                         } finally {
                                             setSaving(false);
                                             e.target.value = ''; // reset
@@ -236,20 +245,20 @@ export function MangaForm() {
                                     }
                                 }}
                             />
-                            <span className="text-muted text-sm">Upload cover for {formData.original_language}</span>
+                            <span className="text-muted text-sm">{t('form.upload_cover', { lang: formData.original_language })}</span>
                         </div>
                     </section>
                 )}
 
                 {/* Authors Section */}
                 <section className="form-section card">
-                    <h2 className="section-header">Authors</h2>
+                    <h2 className="section-header">{t('form.authors')}</h2>
                     <div className="flex gap-4 items-start">
                         <div className="flex-col gap-2 relative flex-1">
                             <input
                                 type="text"
                                 className="input"
-                                placeholder="Search authors..."
+                                placeholder={t('form.search_authors')}
                                 value={authorSearchText}
                                 onChange={e => setAuthorSearchText(e.target.value)}
                             />
@@ -287,18 +296,18 @@ export function MangaForm() {
                                     </button>
                                 </span>
                             ))}
-                            {(!formData.authors || formData.authors.length === 0) && <span className="text-muted text-sm">No authors selected</span>}
+                            {(!formData.authors || formData.authors.length === 0) && <span className="text-muted text-sm">{t('form.no_authors_selected')}</span>}
                         </div>
                     </div>
                 </section>
 
                 {/* Tags Section */}
                 <section className="form-section card">
-                    <h2 className="section-header">Tags</h2>
+                    <h2 className="section-header">{t('form.tags')}</h2>
                     <div className="tags-grid">
                         {presetCategories.map(cat => (
                             <div key={cat.id} className="mb-4">
-                                <h3 className="text-sm font-bold text-muted mb-2 uppercase">{cat.name}</h3>
+                                <h3 className="text-sm font-bold text-muted mb-2 uppercase">{t(`category.${cat.name}`)}</h3>
                                 <div className="flex flex-wrap gap-2">
                                     {cat.tags?.map(tag => {
                                         const isSelected = formData.preset_tags?.some(pt => pt.id === tag.id);
@@ -320,7 +329,7 @@ export function MangaForm() {
                                                         });
                                                     }}
                                                 />
-                                                {tag.display_name_en}
+                                                {i18n.language.startsWith('zh') ? tag.display_name_zh : tag.display_name_en}
                                             </label>
                                         );
                                     })}
@@ -330,29 +339,57 @@ export function MangaForm() {
                     </div>
                 </section>
 
+                {/* Ratings Section */}
+                <section className="form-section card">
+                    <h2 className="section-header">{t('form.ratings')}</h2>
+                    <div className="form-grid">
+                        {['art_style', 'story', 'characters', 'world_building', 'emotional_impact', 'overall_enjoyment'].map((dim) => (
+                            <div className="form-group flex justify-between items-center bg-panel p-2 rounded" key={dim}>
+                                <label className="m-0 text-sm font-bold flex-1">{t(`form.${dim}`)}</label>
+                                <input
+                                    type="number"
+                                    className="input w-20 text-center"
+                                    min="0" max="10" step="1"
+                                    value={formData.rating?.[dim as keyof typeof formData.rating] || 0}
+                                    onChange={(e) => {
+                                        const val = e.target.value === '' ? undefined : Number(e.target.value);
+                                        setFormData(prev => ({
+                                            ...prev,
+                                            rating: {
+                                                ...(prev.rating || { id: 0, manga_id: 0, art_style: 0, story: 0, characters: 0, world_building: 0, emotional_impact: 0, overall_enjoyment: 0 }),
+                                                [dim]: val
+                                            }
+                                        }));
+                                    }}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
                 {/* Personal Tracking */}
                 <section className="form-section card">
-                    <h2 className="section-header">Tracking</h2>
+                    <h2 className="section-header">{t('form.tracking')}</h2>
                     <div className="form-grid">
                         <div className="form-group">
-                            <label>Reading Progress (Chapters)</label>
-                            <input type="number" name="reading_progress" value={formData.reading_progress || 0} onChange={handleChange} className="input" min="0" />
+                            <label>{t('form.reading_progress')}</label>
+                            <input type="number" name="reading_progress" value={formData.reading_progress ?? ''} onChange={handleChange} className="input" min="0" />
                         </div>
                         <div className="form-group">
-                            <label>Latest Released Chapter</label>
-                            <input type="number" name="latest_chapter" value={formData.latest_chapter || 0} onChange={handleChange} className="input" min="0" />
+                            <label>{t('form.latest_chapter')}</label>
+                            <input type="number" name="latest_chapter" value={formData.latest_chapter ?? ''} onChange={handleChange} className="input" min="0" />
                         </div>
                         <div className="form-group col-span-2">
-                            <label>Personal Notes</label>
-                            <textarea name="personal_notes" value={formData.personal_notes || ''} onChange={handleChange} className="input min-h-[100px]" placeholder="Add your notes here..."></textarea>
+                            <label>{t('form.personal_notes')}</label>
+                            <textarea name="personal_notes" value={formData.personal_notes || ''} onChange={handleChange} className="input min-h-[100px]" placeholder={t('form.notes_placeholder')}></textarea>
                         </div>
                     </div>
                 </section>
 
                 <div className="form-actions flex justify-end gap-3 mt-6">
-                    <button type="button" onClick={() => navigate(-1)} className="btn btn-ghost">Cancel</button>
+                    <button type="button" onClick={() => navigate(-1)} className="btn btn-ghost">{t('common.cancel')}</button>
                     <button type="submit" disabled={saving} className="btn btn-primary">
-                        <Save size={18} /> {saving ? 'Saving...' : 'Save Manga'}
+                        <Save size={18} /> {saving ? t('common.saving') : t('common.save')}
                     </button>
                 </div>
 

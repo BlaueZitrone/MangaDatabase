@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { fetchAuthor } from '../api/client';
 import type { Author } from '../types/author';
 import { MangaCard } from '../components/MangaCard';
@@ -9,7 +10,7 @@ import './AuthorDetail.css';
 export function AuthorDetail() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    // const { t } = useTranslation();
+    const { t } = useTranslation();
 
     const [author, setAuthor] = useState<Author | null>(null);
     const [loading, setLoading] = useState(true);
@@ -37,7 +38,7 @@ export function AuthorDetail() {
         return (
             <div className="p-12 text-center">
                 <div className="text-danger mb-4">{error || 'Author not found'}</div>
-                <button onClick={() => navigate(-1)} className="btn btn-primary"><ArrowLeft size={16} /> Back</button>
+                <button onClick={() => navigate(-1)} className="btn btn-primary"><ArrowLeft size={16} /> {t('detail.back')}</button>
             </div>
         );
     }
@@ -46,7 +47,7 @@ export function AuthorDetail() {
         <div className="author-detail animate-fade-in pb-8">
             <div className="mb-6 flex">
                 <button onClick={() => navigate(-1)} className="btn btn-ghost px-0">
-                    <ArrowLeft size={18} /> Back
+                    <ArrowLeft size={18} /> {t('detail.back')}
                 </button>
             </div>
 
@@ -74,19 +75,19 @@ export function AuthorDetail() {
                     <div className="meta-grid mb-6">
                         {author.nationality && (
                             <div className="meta-item">
-                                <span className="text-xs font-bold text-muted uppercase">Nationality</span>
+                                <span className="text-xs font-bold text-muted uppercase">{t('detail.nationality')}</span>
                                 <p>{author.nationality}</p>
                             </div>
                         )}
                         {author.born_date && (
                             <div className="meta-item">
-                                <span className="text-xs font-bold text-muted uppercase">Born</span>
+                                <span className="text-xs font-bold text-muted uppercase">{t('detail.born')}</span>
                                 <p>{author.born_date}</p>
                             </div>
                         )}
                         {author.died_date && (
                             <div className="meta-item">
-                                <span className="text-xs font-bold text-muted uppercase">Died</span>
+                                <span className="text-xs font-bold text-muted uppercase">{t('detail.died')}</span>
                                 <p>{author.died_date}</p>
                             </div>
                         )}
@@ -110,7 +111,7 @@ export function AuthorDetail() {
 
                     {author.biography && (
                         <div className="biography mt-4">
-                            <h3 className="text-sm font-bold uppercase text-muted mb-2">Biography</h3>
+                            <h3 className="text-sm font-bold uppercase text-muted mb-2">{t('detail.biography')}</h3>
                             <p className="text-secondary leading-relaxed">{author.biography}</p>
                         </div>
                     )}
