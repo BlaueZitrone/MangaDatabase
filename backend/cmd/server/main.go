@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"mangadatabase/internal/database"
 	"mangadatabase/internal/handlers"
@@ -21,14 +22,18 @@ func main() {
 
 	// Determine data directory
 	if *dataDir == "" {
-		// Default: project root /data directory
 		execPath, err := os.Executable()
-		if err != nil {
-			// Fallback to working directory
-			wd, _ := os.Getwd()
-			*dataDir = filepath.Join(wd, "..", "data")
-		} else {
+		// If running via go run, the executable is in os.TempDir().
+		if err == nil && !strings.HasPrefix(execPath, os.TempDir()) {
 			*dataDir = filepath.Join(filepath.Dir(execPath), "..", "..", "data")
+		} else {
+			// Fallback: Calculate relative to working directory
+			wd, _ := os.Getwd()
+			if filepath.Base(wd) == "backend" {
+				*dataDir = filepath.Join(wd, "..", "data")
+			} else {
+				*dataDir = filepath.Join(wd, "data")
+			}
 		}
 	}
 
