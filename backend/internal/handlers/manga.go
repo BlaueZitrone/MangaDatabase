@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 
@@ -23,6 +24,7 @@ func (h *Handler) CreateManga(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "Invalid request body: "+err.Error())
 		return
 	}
+	log.Printf("CreateManga Request Payload: %+v", req)
 
 	if len(req.Titles) == 0 {
 		respondError(w, http.StatusBadRequest, "At least one title is required")

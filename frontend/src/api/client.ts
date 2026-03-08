@@ -28,7 +28,7 @@ export async function fetchManga(id: number | string): Promise<Manga> {
     return res.json();
 }
 
-export async function createManga(data: Partial<Manga>): Promise<Manga> {
+export async function createManga(data: Record<string, unknown>): Promise<Manga> {
     const res = await fetch(`${API_BASE}/manga`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -38,7 +38,7 @@ export async function createManga(data: Partial<Manga>): Promise<Manga> {
     return res.json();
 }
 
-export async function updateManga(id: number | string, data: Partial<Manga>): Promise<Manga> {
+export async function updateManga(id: number | string, data: Record<string, unknown>): Promise<Manga> {
     const res = await fetch(`${API_BASE}/manga/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -57,6 +57,12 @@ export async function fetchPresetTags(): Promise<unknown> {
 export async function searchAuthors(q: string): Promise<unknown[]> {
     const res = await fetch(`${API_BASE}/authors/search?q=${encodeURIComponent(q)}`);
     if (!res.ok) throw new Error('Failed to search authors');
+    return res.json();
+}
+
+export async function fetchLanguages(): Promise<string[]> {
+    const res = await fetch(`${API_BASE}/languages`);
+    if (!res.ok) throw new Error('Failed to fetch languages');
     return res.json();
 }
 
@@ -95,5 +101,25 @@ export async function fetchAuthor(id: number | string): Promise<unknown> {
         if (res.status === 404) throw new Error('Author not found');
         throw new Error('Failed to fetch author details');
     }
+    return res.json();
+}
+
+export async function createAuthor(data: Record<string, unknown>): Promise<unknown> {
+    const res = await fetch(`${API_BASE}/authors`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to create author');
+    return res.json();
+}
+
+export async function updateAuthor(id: number | string, data: Record<string, unknown>): Promise<unknown> {
+    const res = await fetch(`${API_BASE}/authors/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to update author');
     return res.json();
 }

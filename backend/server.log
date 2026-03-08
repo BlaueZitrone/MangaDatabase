@@ -1,5 +1,5 @@
-2026/03/08 16:03:01 Data directory: /Users/weilunchen/workspace/Manga/MangaDatabase/data
-2026/03/08 16:03:01 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
-2026/03/08 16:03:01 Database initialized at /Users/weilunchen/workspace/Manga/MangaDatabase/data/manga.db
-2026/03/08 16:03:01 MangaDatabase server starting on http://0.0.0.0:8081
-2026/03/08 16:03:01 Access from other devices: http://<your-lan-ip>:8081
+2026/03/08 20:42:08 Data directory: /Users/weilunchen/workspace/Manga/MangaDatabase/data
+2026/03/08 20:42:08 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
+2026/03/08 20:42:08 Database initialized at /Users/weilunchen/workspace/Manga/MangaDatabase/data/manga.db
+2026/03/08 20:42:08 MangaDatabase server starting on http://0.0.0.0:8081
+2026/03/08 20:42:08 Access from other devices: http://<your-lan-ip>:8081

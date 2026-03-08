@@ -33,7 +33,15 @@ export interface Author {
     avatar_path?: string;
     created_at: string;
     updated_at: string;
+    names?: AuthorName[];
     works?: MangaBrief[];
+}
+
+export interface AuthorName {
+    id: number;
+    author_id: number;
+    language_code: string;
+    name: string;
 }
 
 export interface PresetTag {

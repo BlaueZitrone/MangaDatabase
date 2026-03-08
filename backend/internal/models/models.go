@@ -4,26 +4,26 @@ import "time"
 
 // Manga represents the core manga entity.
 type Manga struct {
-	ID                  int64         `json:"id"`
-	OriginalLanguage    string        `json:"original_language"`
-	DisplayLanguage     *string       `json:"display_language"`
-	PublicationYear     *int          `json:"publication_year"`
-	SerializationStatus string        `json:"serialization_status"`
-	LatestChapter       *int          `json:"latest_chapter"`
-	StatusUpdatedAt     *time.Time    `json:"status_updated_at"`
-	ReadingProgress     *int          `json:"reading_progress"`
-	PersonalNotes       *string       `json:"personal_notes"`
-	CreatedAt           time.Time     `json:"created_at"`
-	UpdatedAt           time.Time     `json:"updated_at"`
+	ID                  int64      `json:"id"`
+	OriginalLanguage    string     `json:"original_language"`
+	DisplayLanguage     *string    `json:"display_language"`
+	PublicationYear     *int       `json:"publication_year"`
+	SerializationStatus string     `json:"serialization_status"`
+	LatestChapter       *int       `json:"latest_chapter"`
+	StatusUpdatedAt     *time.Time `json:"status_updated_at"`
+	ReadingProgress     *int       `json:"reading_progress"`
+	PersonalNotes       *string    `json:"personal_notes"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
 
 	// Populated via joins
-	Titles        []MangaTitle    `json:"titles"`
-	Covers        []MangaCover    `json:"covers"`
-	Authors       []AuthorBrief   `json:"authors"`
-	PresetTags    []PresetTag     `json:"preset_tags"`
-	CustomTags    []CustomTag     `json:"custom_tags"`
-	ExternalLinks []ExternalLink  `json:"external_links"`
-	Rating        *Rating         `json:"rating"`
+	Titles        []MangaTitle   `json:"titles"`
+	Covers        []MangaCover   `json:"covers"`
+	Authors       []AuthorBrief  `json:"authors"`
+	PresetTags    []PresetTag    `json:"preset_tags"`
+	CustomTags    []CustomTag    `json:"custom_tags"`
+	ExternalLinks []ExternalLink `json:"external_links"`
+	Rating        *Rating        `json:"rating"`
 
 	// Computed display fields
 	DisplayTitle string `json:"display_title"`
@@ -58,7 +58,16 @@ type Author struct {
 	UpdatedAt   time.Time         `json:"updated_at"`
 
 	// Populated via joins
-	Works []MangaBrief `json:"works,omitempty"`
+	Names []AuthorName `json:"names"`
+	Works []MangaBrief `json:"works,omitempty"` // populated only in GetAuthor detail
+}
+
+// AuthorName represents a name in a specific language.
+type AuthorName struct {
+	ID           int64  `json:"id"`
+	AuthorID     int64  `json:"author_id"`
+	LanguageCode string `json:"language_code"`
+	Name         string `json:"name"`
 }
 
 // AuthorBrief is a lightweight author reference used in manga responses.
@@ -129,20 +138,20 @@ type Rating struct {
 
 // CreateMangaRequest is the request body for creating a new manga.
 type CreateMangaRequest struct {
-	Titles              []MangaTitleInput `json:"titles" validate:"required,min=1"`
-	OriginalLanguage    string            `json:"original_language" validate:"required"`
-	DisplayLanguage     *string           `json:"display_language"`
-	PublicationYear     *int              `json:"publication_year"`
-	SerializationStatus string            `json:"serialization_status"`
-	LatestChapter       *int              `json:"latest_chapter"`
-	StatusUpdatedAt     *time.Time        `json:"status_updated_at"`
-	ReadingProgress     *int              `json:"reading_progress"`
-	PersonalNotes       *string           `json:"personal_notes"`
-	AuthorIDs           []AuthorRoleInput `json:"author_ids"`
-	PresetTagIDs        []int64           `json:"preset_tag_ids"`
-	CustomTagNames      []string          `json:"custom_tag_names"`
+	Titles              []MangaTitleInput   `json:"titles" validate:"required,min=1"`
+	OriginalLanguage    string              `json:"original_language" validate:"required"`
+	DisplayLanguage     *string             `json:"display_language"`
+	PublicationYear     *int                `json:"publication_year"`
+	SerializationStatus string              `json:"serialization_status"`
+	LatestChapter       *int                `json:"latest_chapter"`
+	StatusUpdatedAt     *time.Time          `json:"status_updated_at"`
+	ReadingProgress     *int                `json:"reading_progress"`
+	PersonalNotes       *string             `json:"personal_notes"`
+	AuthorIDs           []AuthorRoleInput   `json:"author_ids"`
+	PresetTagIDs        []int64             `json:"preset_tag_ids"`
+	CustomTagNames      []string            `json:"custom_tag_names"`
 	ExternalLinks       []ExternalLinkInput `json:"external_links"`
-	Rating              *RatingInput      `json:"rating"`
+	Rating              *RatingInput        `json:"rating"`
 }
 
 // MangaTitleInput is used in create/update requests.
@@ -175,10 +184,18 @@ type RatingInput struct {
 
 // CreateAuthorRequest is the request body for creating a new author.
 type CreateAuthorRequest struct {
-	Name        string            `json:"name" validate:"required"`
+	Name        string            `json:"name" validate:"required"` // primary name
+	Names       []AuthorNameInput `json:"names"`                    // multi-lingual names
 	Aliases     []string          `json:"aliases"`
 	Nationality *string           `json:"nationality"`
 	SocialLinks map[string]string `json:"social_links"`
+	AvatarPath  *string           `json:"avatar_path"`
+}
+
+// AuthorNameInput is used in create/update requests.
+type AuthorNameInput struct {
+	LanguageCode string `json:"language_code" validate:"required"`
+	Name         string `json:"name" validate:"required"`
 }
 
 // MangaListResponse wraps a paginated list of manga.
@@ -192,16 +209,16 @@ type MangaListResponse struct {
 
 // MangaListQuery represents query parameters for listing manga.
 type MangaListQuery struct {
-	Search   string `json:"search"`
-	AuthorID *int64 `json:"author_id"`
-	TagIDs   []int64 `json:"tag_ids"`
+	Search         string   `json:"search"`
+	AuthorID       *int64   `json:"author_id"`
+	TagIDs         []int64  `json:"tag_ids"`
 	CustomTagNames []string `json:"custom_tag_names"`
-	Status   string `json:"status"`
-	YearFrom *int   `json:"year_from"`
-	YearTo   *int   `json:"year_to"`
-	Language string `json:"language"`
-	SortBy   string `json:"sort_by"`
-	Order    string `json:"order"`
-	Page     int    `json:"page"`
-	PageSize int    `json:"page_size"`
+	Status         string   `json:"status"`
+	YearFrom       *int     `json:"year_from"`
+	YearTo         *int     `json:"year_to"`
+	Language       string   `json:"language"`
+	SortBy         string   `json:"sort_by"`
+	Order          string   `json:"order"`
+	Page           int      `json:"page"`
+	PageSize       int      `json:"page_size"`
 }

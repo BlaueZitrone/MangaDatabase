@@ -10,6 +10,7 @@ func (h *Handler) RegisterTagRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/tags/presets", h.GetPresetTags)
 	mux.HandleFunc("GET /api/tags/custom", h.GetCustomTags)
 	mux.HandleFunc("DELETE /api/tags/custom/{id}", h.DeleteCustomTag)
+	mux.HandleFunc("GET /api/languages", h.GetLanguages)
 }
 
 // GetPresetTags handles GET /api/tags/presets
@@ -46,4 +47,14 @@ func (h *Handler) DeleteCustomTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, map[string]string{"message": "Custom tag deleted"})
+}
+
+// GetLanguages handles GET /api/languages
+func (h *Handler) GetLanguages(w http.ResponseWriter, r *http.Request) {
+	langs, err := h.DB.GetUsedLanguages()
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to get languages: "+err.Error())
+		return
+	}
+	respondJSON(w, http.StatusOK, langs)
 }

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchManga, createManga, updateManga, fetchPresetTags, searchAuthors, uploadCover, uploadCoverFromUrl } from '../api/client';
+import { fetchManga, createManga, updateManga, fetchPresetTags, searchAuthors, uploadCover, uploadCoverFromUrl, createAuthor } from '../api/client';
 import type { Manga, PresetTag } from '../types/manga';
 import { BookPlus, Save, ArrowLeft, Plus, X } from 'lucide-react';
+import { LanguageSelect } from '../components/LanguageSelect';
 import './MangaForm.css';
 
 interface PresetCategory {
@@ -119,6 +120,8 @@ export function MangaForm() {
                 custom_tag_names: formData.custom_tags?.map(t => t.name) || []
             };
 
+            console.log("Submitting Payload:", payload);
+
             // Clean default zero ratings if pristine
             if (payload.rating && Object.values(payload.rating as Record<string, unknown>).every(v => v === 0 || v === undefined)) {
                 delete payload.rating;
@@ -163,20 +166,19 @@ export function MangaForm() {
                     <div className="form-grid">
                         <div className="form-group">
                             <label>{t('form.original_language')}</label>
-                            <select name="original_language" value={formData.original_language} onChange={handleChange} className="input">
-                                <option value="ja">{t('language.ja')}</option>
-                                <option value="ko">{t('language.ko')}</option>
-                                <option value="zh">{t('language.zh')}</option>
-                                <option value="en">{t('language.en')}</option>
-                            </select>
+                            <LanguageSelect
+                                value={formData.original_language || ''}
+                                onChange={(val) => setFormData(p => ({ ...p, original_language: val }))}
+                                className="input"
+                            />
                         </div>
                         <div className="form-group">
                             <label>{t('form.display_language')}</label>
-                            <select name="display_language" value={formData.display_language} onChange={handleChange} className="input">
-                                <option value="zh">{t('language.zh')}</option>
-                                <option value="en">{t('language.en')}</option>
-                                <option value="ja">{t('language.ja')}</option>
-                            </select>
+                            <LanguageSelect
+                                value={formData.display_language || ''}
+                                onChange={(val) => setFormData(p => ({ ...p, display_language: val }))}
+                                className="input"
+                            />
                         </div>
                         <div className="form-group">
                             <label>{t('form.publication_year')}</label>
@@ -206,13 +208,14 @@ export function MangaForm() {
                     <div className="titles-list flex-col gap-3">
                         {formData.titles?.map((title, i) => (
                             <div key={i} className="flex gap-3 items-center">
-                                <input
-                                    type="text"
-                                    className="input w-32"
-                                    placeholder="Lang (zh)"
-                                    value={title.language_code}
-                                    onChange={(e) => updateTitle(i, 'language_code', e.target.value)}
-                                />
+                                <div className="w-32">
+                                    <LanguageSelect
+                                        className="input w-full"
+                                        placeholder="Lang (zh)"
+                                        value={title.language_code}
+                                        onChange={(val) => updateTitle(i, 'language_code', val)}
+                                    />
+                                </div>
                                 <input
                                     type="text"
                                     className="input flex-1"
@@ -303,7 +306,7 @@ export function MangaForm() {
                                 value={authorSearchText}
                                 onChange={e => setAuthorSearchText(e.target.value)}
                             />
-                            {authorResults.length > 0 && (
+                            {(authorResults.length > 0 || authorSearchText.length >= 2) && (
                                 <div className="autocomplete-results card">
                                     {authorResults.map(a => (
                                         <div
@@ -321,6 +324,30 @@ export function MangaForm() {
                                             {a.name}
                                         </div>
                                     ))}
+                                    {authorSearchText.length >= 2 && !authorResults.some(a => a.name.toLowerCase() === authorSearchText.toLowerCase()) && (
+                                        <div
+                                            className="autocomplete-item p-2 hover:bg-primary/10 text-primary cursor-pointer font-medium"
+                                            onClick={async () => {
+                                                try {
+                                                    setSaving(true);
+                                                    const newAuthor = await createAuthor({ name: authorSearchText }) as { id: number, name: string };
+                                                    setFormData(prev => ({
+                                                        ...prev,
+                                                        authors: [...(prev.authors || []), { id: newAuthor.id, name: newAuthor.name, role: 'Author' }]
+                                                    }));
+                                                    setAuthorSearchText('');
+                                                    setAuthorResults([]);
+                                                } catch (err: unknown) {
+                                                    setError(err instanceof Error ? err.message : 'Failed to create author');
+                                                } finally {
+                                                    setSaving(false);
+                                                }
+                                            }}
+                                        >
+                                            <Plus size={16} className="inline mr-2" />
+                                            Create "{authorSearchText}"
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>

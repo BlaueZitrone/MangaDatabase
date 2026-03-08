@@ -741,6 +741,12 @@ func computeDisplayFields(m *models.Manga) {
 
 // CreateAuthor creates a new author.
 func (db *DB) CreateAuthor(req *models.CreateAuthorRequest) (*models.Author, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback()
+
 	aliasesJSON, _ := json.Marshal(req.Aliases)
 	if req.Aliases == nil {
 		aliasesJSON = []byte("[]")
@@ -751,17 +757,47 @@ func (db *DB) CreateAuthor(req *models.CreateAuthorRequest) (*models.Author, err
 	}
 
 	now := time.Now().UTC()
-	result, err := db.Exec(`
-		INSERT INTO authors (name, aliases, nationality, social_links, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?)`,
-		req.Name, string(aliasesJSON), req.Nationality, string(socialJSON), now, now,
+	result, err := tx.Exec(`
+		INSERT INTO authors (name, aliases, nationality, social_links, avatar_path, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		req.Name, string(aliasesJSON), req.Nationality, string(socialJSON), req.AvatarPath, now, now,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("insert author: %w", err)
 	}
 
 	id, _ := result.LastInsertId()
+
+	for _, n := range req.Names {
+		_, err := tx.Exec(`INSERT INTO author_names (author_id, language_code, name) VALUES (?, ?, ?)`,
+			id, n.LanguageCode, n.Name)
+		if err != nil {
+			return nil, fmt.Errorf("insert author name: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit: %w", err)
+	}
+
 	return db.GetAuthor(id)
+}
+
+func (db *DB) loadAuthorNames(a *models.Author) error {
+	rows, err := db.Query(`SELECT id, author_id, language_code, name FROM author_names WHERE author_id = ?`, a.ID)
+	if err != nil {
+		return fmt.Errorf("load names: %w", err)
+	}
+	defer rows.Close()
+	a.Names = []models.AuthorName{}
+	for rows.Next() {
+		var n models.AuthorName
+		if err := rows.Scan(&n.ID, &n.AuthorID, &n.LanguageCode, &n.Name); err != nil {
+			return fmt.Errorf("scan name: %w", err)
+		}
+		a.Names = append(a.Names, n)
+	}
+	return nil
 }
 
 // GetAuthor retrieves an author with their works.
@@ -790,6 +826,10 @@ func (db *DB) GetAuthor(id int64) (*models.Author, error) {
 	json.Unmarshal([]byte(socialJSON), &author.SocialLinks)
 	if author.SocialLinks == nil {
 		author.SocialLinks = map[string]string{}
+	}
+
+	if err := db.loadAuthorNames(author); err != nil {
+		return nil, err
 	}
 
 	// Load works (auto-populated from manga_authors)
@@ -842,6 +882,12 @@ func (db *DB) GetAuthor(id int64) (*models.Author, error) {
 
 // UpdateAuthor updates an existing author.
 func (db *DB) UpdateAuthor(id int64, req *models.CreateAuthorRequest) (*models.Author, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback()
+
 	aliasesJSON, _ := json.Marshal(req.Aliases)
 	if req.Aliases == nil {
 		aliasesJSON = []byte("[]")
@@ -852,11 +898,11 @@ func (db *DB) UpdateAuthor(id int64, req *models.CreateAuthorRequest) (*models.A
 	}
 
 	now := time.Now().UTC()
-	result, err := db.Exec(`
+	result, err := tx.Exec(`
 		UPDATE authors SET name = ?, aliases = ?, nationality = ?,
-			social_links = ?, updated_at = ?
+			social_links = ?, avatar_path = ?, updated_at = ?
 		WHERE id = ?`,
-		req.Name, string(aliasesJSON), req.Nationality, string(socialJSON), now, id,
+		req.Name, string(aliasesJSON), req.Nationality, string(socialJSON), req.AvatarPath, now, id,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("update author: %w", err)
@@ -864,6 +910,24 @@ func (db *DB) UpdateAuthor(id int64, req *models.CreateAuthorRequest) (*models.A
 	rows, _ := result.RowsAffected()
 	if rows == 0 {
 		return nil, fmt.Errorf("author not found")
+	}
+
+	// Update author names
+	_, err = tx.Exec(`DELETE FROM author_names WHERE author_id = ?`, id)
+	if err != nil {
+		return nil, fmt.Errorf("delete old names: %w", err)
+	}
+
+	for _, n := range req.Names {
+		_, err := tx.Exec(`INSERT INTO author_names (author_id, language_code, name) VALUES (?, ?, ?)`,
+			id, n.LanguageCode, n.Name)
+		if err != nil {
+			return nil, fmt.Errorf("insert author name: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit: %w", err)
 	}
 
 	return db.GetAuthor(id)
@@ -905,6 +969,9 @@ func (db *DB) ListAuthors() ([]models.Author, error) {
 		if a.SocialLinks == nil {
 			a.SocialLinks = map[string]string{}
 		}
+		if err := db.loadAuthorNames(&a); err != nil {
+			return nil, err
+		}
 		authors = append(authors, a)
 	}
 	if authors == nil {
@@ -939,6 +1006,9 @@ func (db *DB) SearchAuthors(query string) ([]models.Author, error) {
 		if a.SocialLinks == nil {
 			a.SocialLinks = map[string]string{}
 		}
+		if err := db.loadAuthorNames(&a); err != nil {
+			return nil, err
+		}
 		authors = append(authors, a)
 	}
 	if authors == nil {
@@ -950,6 +1020,39 @@ func (db *DB) SearchAuthors(query string) ([]models.Author, error) {
 // ============================================
 // Tag queries
 // ============================================
+
+// GetUsedLanguages returns all unique language codes currently in use across the database.
+func (db *DB) GetUsedLanguages() ([]string, error) {
+	rows, err := db.Query(`
+		SELECT original_language as lang FROM manga WHERE original_language IS NOT NULL AND original_language != ''
+		UNION
+		SELECT display_language as lang FROM manga WHERE display_language IS NOT NULL AND display_language != ''
+		UNION
+		SELECT language_code as lang FROM manga_titles WHERE language_code IS NOT NULL AND language_code != ''
+		UNION
+		SELECT language_code as lang FROM manga_covers WHERE language_code IS NOT NULL AND language_code != ''
+		UNION
+		SELECT language_code as lang FROM author_names WHERE language_code IS NOT NULL AND language_code != ''
+		ORDER BY lang
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("get languages: %w", err)
+	}
+	defer rows.Close()
+
+	var langs []string
+	for rows.Next() {
+		var lang string
+		if err := rows.Scan(&lang); err != nil {
+			return nil, fmt.Errorf("scan language: %w", err)
+		}
+		langs = append(langs, lang)
+	}
+	if langs == nil {
+		langs = []string{}
+	}
+	return langs, nil
+}
 
 // GetPresetTagCategories returns all preset tag categories with their tags.
 func (db *DB) GetPresetTagCategories() ([]models.PresetTagCategory, error) {
