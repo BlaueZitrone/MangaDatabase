@@ -1,8 +1,9 @@
-import type { Manga } from './manga';
+import type { Manga, AuthorName } from './manga';
 
 export interface Author {
     id: number;
     name: string;
+    names?: AuthorName[];
     original_name?: string;
     aliases?: string[];
     nationality?: string;

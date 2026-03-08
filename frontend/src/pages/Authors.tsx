@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { fetchAuthors } from '../api/client';
 import type { Author } from '../types/manga';
-import { Users, User } from 'lucide-react';
+import { Users, User, Plus } from 'lucide-react';
 
 export function Authors() {
     const { t } = useTranslation();
@@ -34,6 +34,9 @@ export function Authors() {
                     <Users className="text-primary" />
                     {t('nav.authors')}
                 </h1>
+                <button onClick={() => navigate('/author/add')} className="btn btn-primary flex items-center gap-2">
+                    <Plus size={16} /> {t('common.add_author', 'Add Author')}
+                </button>
             </div>
 
             {error && (

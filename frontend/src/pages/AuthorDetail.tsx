@@ -63,13 +63,30 @@ export function AuthorDetail() {
                 </div>
 
                 <div className="author-info flex-1">
-                    <h1 className="text-3xl font-bold mb-2">{author.name}</h1>
-                    <div className="text-muted flex gap-2 flex-wrap mb-4">
-                        {author.original_name && <span>{author.original_name}</span>}
-                        {author.original_name && author.aliases && <span>•</span>}
-                        {author.aliases?.map(alias => (
-                            <span key={alias}>{alias}</span>
-                        ))}
+                    <div className="flex justify-between items-start mb-2">
+                        <h1 className="text-3xl font-bold">{author.name}</h1>
+                        <button onClick={() => navigate(`/author/edit/${author.id}`)} className="btn btn-secondary text-sm">
+                            {t('common.edit', 'Edit Author')}
+                        </button>
+                    </div>
+
+                    <div className="text-muted flex flex-col gap-1 mb-4">
+                        {author.names && author.names.length > 0 && (
+                            <div className="flex gap-2 flex-wrap">
+                                {author.names.map(n => (
+                                    <span key={n.id} className="badge bg-light text-secondary text-xs px-2 py-1 rounded">
+                                        <span className="opacity-50 mr-1">{n.language_code.toUpperCase()}</span>{n.name}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                        {author.aliases && author.aliases.length > 0 && (
+                            <div className="flex gap-2 flex-wrap text-sm mt-1">
+                                {author.aliases.map(alias => (
+                                    <span key={alias}>{alias}</span>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div className="meta-grid mb-6">
