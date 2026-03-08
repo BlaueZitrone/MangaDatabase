@@ -69,6 +69,12 @@ export function MangaForm() {
         return () => clearTimeout(timer);
     }, [authorSearchText]);
 
+    useEffect(() => {
+        if (error) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }, [error]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const target = e.target as HTMLInputElement;
         const { name, value, type } = target;
@@ -108,7 +114,9 @@ export function MangaForm() {
             const payload: Record<string, unknown> = {
                 ...formData,
                 titles: formData.titles?.filter(t => t.title.trim() !== '') || [],
-                author_ids: formData.authors?.map(a => ({ author_id: a.id, role: a.role || 'Author' })) || []
+                author_ids: formData.authors?.map(a => ({ author_id: a.id, role: a.role || 'Author' })) || [],
+                preset_tag_ids: formData.preset_tags?.map(t => t.id) || [],
+                custom_tag_names: formData.custom_tags?.map(t => t.name) || []
             };
 
             // Clean default zero ratings if pristine

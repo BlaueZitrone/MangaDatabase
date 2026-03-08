@@ -1,0 +1,10 @@
+2026/03/08 15:58:56 Data directory: /var/folders/q_/xmppb19x6gs51dsp89cbvx340000gn/T/go-build2653024145/data
+2026/03/08 15:58:56 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
+2026/03/08 15:58:56 Applying migration: 001_initial_schema.sql
+2026/03/08 15:58:56 Migration applied: 001_initial_schema.sql
+2026/03/08 15:58:56 Applying migration: 002_seed_preset_tags.sql
+2026/03/08 15:58:56 Migration applied: 002_seed_preset_tags.sql
+2026/03/08 15:58:56 Database initialized at /var/folders/q_/xmppb19x6gs51dsp89cbvx340000gn/T/go-build2653024145/data/manga.db
+2026/03/08 15:58:56 MangaDatabase server starting on http://0.0.0.0:8081
+2026/03/08 15:58:56 Access from other devices: http://<your-lan-ip>:8081
+signal: interrupt
