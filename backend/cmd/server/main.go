@@ -23,8 +23,8 @@ func main() {
 	// Determine data directory
 	if *dataDir == "" {
 		execPath, err := os.Executable()
-		// If running via go run, the executable is in os.TempDir().
-		if err == nil && !strings.HasPrefix(execPath, os.TempDir()) {
+		// If running via go run, the executable is in os.TempDir() or go-build cache.
+		if err == nil && !strings.HasPrefix(execPath, os.TempDir()) && !strings.Contains(execPath, "go-build") {
 			*dataDir = filepath.Join(filepath.Dir(execPath), "..", "..", "data")
 		} else {
 			// Fallback: Calculate relative to working directory

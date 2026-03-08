@@ -1,50 +1,6 @@
-2026/03/08 20:42:08 Data directory: /Users/weilunchen/workspace/Manga/MangaDatabase/data
-2026/03/08 20:42:08 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
-2026/03/08 20:42:08 Database initialized at /Users/weilunchen/workspace/Manga/MangaDatabase/data/manga.db
-2026/03/08 20:42:08 MangaDatabase server starting on http://0.0.0.0:8081
-2026/03/08 20:42:08 Access from other devices: http://<your-lan-ip>:8081
-2026/03/08 20:52:49 GET /api/manga 200 2ms
-2026/03/08 20:52:49 GET /api/manga 200 1ms
-2026/03/08 20:52:49 GET /images/covers/4/ja.jpg 304 0s
-2026/03/08 20:52:49 GET /images/covers/2/ja.jpg 304 0s
-2026/03/08 20:52:49 GET /images/covers/1/ja.webp 304 0s
-2026/03/08 23:10:38 GET /api/manga 200 3ms
-2026/03/08 23:10:38 GET /api/manga 200 1ms
-2026/03/08 23:10:38 GET /images/covers/4/ja.jpg 304 0s
-2026/03/08 23:10:38 GET /images/covers/2/ja.jpg 304 0s
-2026/03/08 23:10:38 GET /images/covers/1/ja.webp 304 0s
-2026/03/08 23:10:40 GET /api/manga/2 200 3ms
-2026/03/08 23:10:40 GET /api/manga/2 200 0s
-2026/03/08 23:10:42 GET /api/manga/2 200 1ms
-2026/03/08 23:10:42 GET /api/tags/presets 200 2ms
-2026/03/08 23:10:42 GET /api/manga/2 200 1ms
-2026/03/08 23:10:42 GET /api/tags/presets 200 0s
-2026/03/08 23:10:42 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:43 GET /api/languages 200 0s
-2026/03/08 23:10:48 GET /api/authors/search 200 1ms
-2026/03/08 23:10:50 GET /api/authors/search 200 0s
-2026/03/08 23:10:53 GET /api/authors/search 200 0s
-2026/03/08 23:10:54 POST /api/authors 201 1ms
-2026/03/08 23:11:00 PUT /api/manga/2 200 2ms
-2026/03/08 23:11:00 GET /api/manga/2 200 1ms
-2026/03/08 23:11:00 GET /api/manga/2 200 0s
-2026/03/08 23:11:03 GET /api/authors/2 200 0s
-2026/03/08 23:11:03 GET /api/authors/2 200 0s
-2026/03/08 23:11:10 GET /api/authors 200 2ms
-2026/03/08 23:11:10 GET /api/authors 200 0s
-2026/03/08 23:11:11 GET /api/authors/2 200 0s
-2026/03/08 23:11:11 GET /api/authors/2 200 0s
-2026/03/08 23:11:15 GET /api/authors 200 0s
-2026/03/08 23:11:15 GET /api/authors 200 0s
-2026/03/08 23:11:19 GET /api/authors/1 200 0s
-2026/03/08 23:11:19 GET /api/authors/1 200 0s
-2026/03/08 23:11:22 GET /api/authors 200 0s
-2026/03/08 23:11:22 GET /api/authors 200 0s
-2026/03/08 23:13:25 GET /api/authors 200 1ms
-2026/03/08 23:13:25 GET /api/authors 200 0s
+2026/03/08 23:36:03 Data directory: /Users/weilunchen/workspace/Manga/MangaDatabase/data
+2026/03/08 23:36:03 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
+2026/03/08 23:36:03 Database initialized at /Users/weilunchen/workspace/Manga/MangaDatabase/data/manga.db
+2026/03/08 23:36:03 MangaDatabase server starting on http://0.0.0.0:8081
+2026/03/08 23:36:03 Access from other devices: http://<your-lan-ip>:8081
+2026/03/08 23:36:16 GET /api/manga 200 1ms
