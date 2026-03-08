@@ -85,6 +85,7 @@
     cursor: pointer;
     transition: all var(--transition-fast);
     user-select: none;
+    white-space: nowrap;
 }
 
 .tag-label:hover {
