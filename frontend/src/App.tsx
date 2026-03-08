@@ -5,6 +5,7 @@ import { Home } from './pages/Home';
 import { MangaDetail } from './pages/MangaDetail';
 import { MangaForm } from './pages/MangaForm';
 import { AuthorDetail } from './pages/AuthorDetail';
+import { Authors } from './pages/Authors';
 
 // Placeholder Pages
 const Settings = () => <div className="animate-fade-in"><h1 className="text-2xl mb-4">Settings</h1></div>;
@@ -19,6 +20,7 @@ function App() {
           <Route path="manga/edit/:id" element={<MangaForm />} />
           <Route path="add" element={<MangaForm />} />
           <Route path="author/:id" element={<AuthorDetail />} />
+          <Route path="authors" element={<Authors />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>

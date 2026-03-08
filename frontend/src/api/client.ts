@@ -60,6 +60,12 @@ export async function searchAuthors(q: string): Promise<unknown[]> {
     return res.json();
 }
 
+export async function fetchAuthors(): Promise<unknown[]> {
+    const res = await fetch(`${API_BASE}/authors`);
+    if (!res.ok) throw new Error('Failed to fetch authors');
+    return res.json();
+}
+
 export async function uploadCover(mangaId: number | string, languageCode: string, file: File): Promise<unknown> {
     const formData = new FormData();
     formData.append('image', file);
@@ -70,6 +76,16 @@ export async function uploadCover(mangaId: number | string, languageCode: string
         body: formData,
     });
     if (!res.ok) throw new Error('Failed to upload cover');
+    return res.json();
+}
+
+export async function uploadCoverFromUrl(mangaId: number | string, languageCode: string, url: string): Promise<unknown> {
+    const res = await fetch(`${API_BASE}/manga/${mangaId}/covers/url`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, language_code: languageCode }),
+    });
+    if (!res.ok) throw new Error('Failed to upload cover from URL');
     return res.json();
 }
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchManga, createManga, updateManga, fetchPresetTags, searchAuthors, uploadCover } from '../api/client';
+import { fetchManga, createManga, updateManga, fetchPresetTags, searchAuthors, uploadCover, uploadCoverFromUrl } from '../api/client';
 import type { Manga, PresetTag } from '../types/manga';
 import { BookPlus, Save, ArrowLeft, Plus, X } from 'lucide-react';
 import './MangaForm.css';
@@ -21,6 +21,7 @@ export function MangaForm() {
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [coverUrl, setCoverUrl] = useState('');
 
     const [formData, setFormData] = useState<Partial<Manga>>({
         original_language: 'ja',
@@ -104,16 +105,17 @@ export function MangaForm() {
             setError(null);
             let result;
             // Strip empty titles
-            const payload = {
+            const payload: Record<string, unknown> = {
                 ...formData,
-                titles: formData.titles?.filter(t => t.title.trim() !== '') || []
+                titles: formData.titles?.filter(t => t.title.trim() !== '') || [],
+                author_ids: formData.authors?.map(a => ({ author_id: a.id, role: a.role || 'Author' })) || []
             };
 
             // Clean default zero ratings if pristine
-            if (payload.rating && Object.values(payload.rating).every(v => v === 0 || v === undefined)) {
+            if (payload.rating && Object.values(payload.rating as Record<string, unknown>).every(v => v === 0 || v === undefined)) {
                 delete payload.rating;
             } else if (payload.rating && isEdit) {
-                payload.rating.manga_id = Number(id);
+                (payload.rating as Record<string, unknown>).manga_id = Number(id);
             }
 
             if (isEdit) {
@@ -223,29 +225,60 @@ export function MangaForm() {
                 {isEdit && (
                     <section className="form-section card">
                         <h2 className="section-header">{t('form.covers')}</h2>
-                        <div className="flex gap-4 items-center">
-                            <input
-                                type="file"
-                                accept="image/*"
-                                className="input"
-                                onChange={async (e) => {
-                                    if (e.target.files && e.target.files[0]) {
+                        <div className="flex flex-col gap-4">
+                            <div className="flex gap-4 items-center">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="input flex-1"
+                                    onChange={async (e) => {
+                                        if (e.target.files && e.target.files[0]) {
+                                            try {
+                                                setSaving(true);
+                                                await uploadCover(id, formData.original_language || 'ja', e.target.files[0]);
+                                                // reload
+                                                const data = await fetchManga(id);
+                                                setFormData(data);
+                                            } catch (err: unknown) {
+                                                setError(err instanceof Error ? err.message : t('form.upload_failed'));
+                                            } finally {
+                                                setSaving(false);
+                                                e.target.value = ''; // reset
+                                            }
+                                        }
+                                    }}
+                                />
+                                <span className="text-muted text-sm shrink-0 whitespace-nowrap">{t('form.upload_cover', { lang: formData.original_language })}</span>
+                            </div>
+                            <div className="flex gap-4 items-center">
+                                <input
+                                    type="url"
+                                    placeholder="https://... image URL"
+                                    className="input flex-1"
+                                    value={coverUrl}
+                                    onChange={e => setCoverUrl(e.target.value)}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn btn-primary shrink-0 whitespace-nowrap"
+                                    disabled={!coverUrl || saving}
+                                    onClick={async () => {
                                         try {
                                             setSaving(true);
-                                            await uploadCover(id, formData.original_language || 'ja', e.target.files[0]);
-                                            // reload
+                                            await uploadCoverFromUrl(id, formData.original_language || 'ja', coverUrl);
                                             const data = await fetchManga(id);
                                             setFormData(data);
+                                            setCoverUrl('');
                                         } catch (err: unknown) {
-                                            setError(err instanceof Error ? err.message : t('form.upload_failed'));
+                                            setError(err instanceof Error ? err.message : 'URL Download Failed');
                                         } finally {
                                             setSaving(false);
-                                            e.target.value = ''; // reset
                                         }
-                                    }
-                                }}
-                            />
-                            <span className="text-muted text-sm">{t('form.upload_cover', { lang: formData.original_language })}</span>
+                                    }}
+                                >
+                                    Fetch URL
+                                </button>
+                            </div>
                         </div>
                     </section>
                 )}

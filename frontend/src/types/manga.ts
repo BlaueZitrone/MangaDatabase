@@ -12,10 +12,28 @@ export interface MangaCover {
     file_path: string;
 }
 
+export interface MangaBrief {
+    id: number;
+    display_title: string;
+    display_cover: string;
+}
+
 export interface AuthorBrief {
     id: number;
     name: string;
     role: string;
+}
+
+export interface Author {
+    id: number;
+    name: string;
+    aliases: string[];
+    nationality?: string;
+    social_links: Record<string, string>;
+    avatar_path?: string;
+    created_at: string;
+    updated_at: string;
+    works?: MangaBrief[];
 }
 
 export interface PresetTag {
