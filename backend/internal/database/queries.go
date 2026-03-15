@@ -352,7 +352,7 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 	if q.Page < 1 {
 		q.Page = 1
 	}
-	if q.PageSize < 1 || q.PageSize > 100 {
+	if q.PageSize < 1 || q.PageSize > 1000 {
 		q.PageSize = 20
 	}
 
@@ -443,6 +443,7 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 	validSorts := map[string]string{
 		"created_at":        "m.created_at",
 		"updated_at":        "m.updated_at",
+		"status_updated_at": "m.status_updated_at",
 		"publication_year":  "m.publication_year",
 		"art_style":         "r.art_style",
 		"story":             "r.story",
@@ -1150,6 +1151,28 @@ func (db *DB) SetAuthorAvatar(authorID int64, filePath string) error {
 		filePath, time.Now().UTC(), authorID)
 	if err != nil {
 		return fmt.Errorf("set avatar: %w", err)
+	}
+	return nil
+}
+
+// IncrementMangaProgress securely increments either reading_progress or latest_chapter
+func (db *DB) IncrementMangaProgress(id int64, field string) error {
+	var query string
+	if field == "read" {
+		query = `UPDATE manga SET reading_progress = reading_progress + 1, status_updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+	} else if field == "chapter" {
+		query = `UPDATE manga SET latest_chapter = latest_chapter + 1, status_updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+	} else {
+		return fmt.Errorf("invalid field")
+	}
+
+	result, err := db.Exec(query, id)
+	if err != nil {
+		return err
+	}
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return fmt.Errorf("manga not found")
 	}
 	return nil
 }

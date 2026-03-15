@@ -50,6 +50,23 @@ export function MangaCard({ manga }: MangaCardProps) {
                         {authorName}
                     </p>
                 )}
+
+                <div className="card-progress mt-2">
+                    <div className="flex justify-between items-center text-xs text-muted mb-1">
+                        <span>{manga.reading_progress || 0} / {manga.latest_chapter || '?'}</span>
+                        {manga.latest_chapter && manga.latest_chapter > 0 && (
+                            <span className="font-bold text-primary">{Math.min(100, Math.round(((manga.reading_progress || 0) / manga.latest_chapter) * 100))}%</span>
+                        )}
+                    </div>
+                    {manga.latest_chapter && manga.latest_chapter > 0 && (
+                        <div className="progress-bar-bg-small">
+                            <div
+                                className="progress-bar-fill-small"
+                                style={{ width: `${Math.min(100, Math.round(((manga.reading_progress || 0) / manga.latest_chapter) * 100))}%` }}
+                            ></div>
+                        </div>
+                    )}
+                </div>
             </div>
         </Link>
     );

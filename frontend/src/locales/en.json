@@ -84,6 +84,7 @@
     },
     "sort": {
         "created_at": "Recently Added",
+        "status_updated_at": "Last Read Date",
         "updated_at": "Recently Updated",
         "publication_year": "Publication Year",
         "overall_enjoyment": "Top Rated"

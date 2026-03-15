@@ -15,6 +15,7 @@ func (h *Handler) RegisterMangaRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/manga/{id}", h.GetManga)
 	mux.HandleFunc("PUT /api/manga/{id}", h.UpdateManga)
 	mux.HandleFunc("DELETE /api/manga/{id}", h.DeleteManga)
+	mux.HandleFunc("PATCH /api/manga/{id}/progress", h.IncrementProgress)
 }
 
 // CreateManga handles POST /api/manga
@@ -160,4 +161,40 @@ func (h *Handler) ListManga(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, result)
+}
+
+// IncrementProgress handles PATCH /api/manga/{id}/progress
+func (h *Handler) IncrementProgress(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid manga ID")
+		return
+	}
+
+	var req struct {
+		Field string `json:"field"` // "read" or "chapter"
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid request body: "+err.Error())
+		return
+	}
+
+	if req.Field != "read" && req.Field != "chapter" {
+		respondError(w, http.StatusBadRequest, "Field must be 'read' or 'chapter'")
+		return
+	}
+
+	if err := h.DB.IncrementMangaProgress(id, req.Field); err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to increment progress: "+err.Error())
+		return
+	}
+
+	// Fetch updated manga to return
+	manga, err := h.DB.GetManga(id)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to get updated manga")
+		return
+	}
+
+	respondJSON(w, http.StatusOK, manga)
 }

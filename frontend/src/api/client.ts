@@ -48,6 +48,16 @@ export async function updateManga(id: number | string, data: Record<string, unkn
     return res.json();
 }
 
+export async function incrementMangaProgress(id: number | string, field: 'read' | 'chapter'): Promise<Manga> {
+    const res = await fetch(`${API_BASE}/manga/${id}/progress`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ field }),
+    });
+    if (!res.ok) throw new Error('Failed to increment progress');
+    return res.json();
+}
+
 export async function fetchPresetTags(): Promise<unknown> {
     const res = await fetch(`${API_BASE}/tags/presets`);
     if (!res.ok) throw new Error('Failed to fetch tags');

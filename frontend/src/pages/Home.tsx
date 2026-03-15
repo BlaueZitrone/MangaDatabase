@@ -77,6 +77,7 @@ export function Home() {
                         onChange={(e) => setSortBy(e.target.value)}
                     >
                         <option value="created_at">{t('sort.created_at')}</option>
+                        <option value="status_updated_at">{t('sort.status_updated_at', 'Last Read Date')}</option>
                         <option value="updated_at">{t('sort.updated_at')}</option>
                         <option value="publication_year">{t('sort.publication_year')}</option>
                         <option value="overall_enjoyment">{t('sort.overall_enjoyment')}</option>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchManga } from '../api/client';
+import { fetchManga, incrementMangaProgress } from '../api/client';
 import type { Manga } from '../types/manga';
 import { RadarChart } from '../components/RadarChart';
 import { ArrowLeft, Edit, ExternalLink, BookOpen } from 'lucide-react';
@@ -36,6 +36,27 @@ export function MangaDetail() {
 
         loadData();
     }, [id]);
+
+    const handleIncrementRead = async () => {
+        if (!manga) return;
+        if (manga.latest_chapter && manga.reading_progress !== undefined && manga.reading_progress >= manga.latest_chapter) return;
+        try {
+            const updated = await incrementMangaProgress(manga.id, 'read');
+            setManga(updated);
+        } catch (err) {
+            console.error('Failed to increment read progress', err);
+        }
+    };
+
+    const handleIncrementChapter = async () => {
+        if (!manga || manga.serialization_status !== 'ongoing') return;
+        try {
+            const updated = await incrementMangaProgress(manga.id, 'chapter');
+            setManga(updated);
+        } catch (err) {
+            console.error('Failed to increment chapter', err);
+        }
+    };
 
     if (loading) {
         return <div className="p-12 text-center text-muted">{t('common.loading')}</div>;
@@ -109,7 +130,25 @@ export function MangaDetail() {
                             <div className="meta-value flex flex-col justify-center gap-2">
                                 <div className="flex items-center gap-2">
                                     <BookOpen size={16} className="text-primary" />
-                                    <span>{manga.reading_progress || 0} {manga.latest_chapter ? `/ ${manga.latest_chapter}` : ''}</span>
+                                    <span
+                                        className={`font-bold ${manga.latest_chapter && manga.reading_progress !== undefined && manga.reading_progress >= manga.latest_chapter ? '' : 'cursor-pointer hover:text-primary transition-colors'}`}
+                                        onClick={handleIncrementRead}
+                                        title="Click to +1 reading progress"
+                                    >
+                                        {manga.reading_progress || 0}
+                                    </span>
+                                    {manga.latest_chapter !== undefined && manga.latest_chapter !== null ? (
+                                        <>
+                                            <span className="text-muted">/</span>
+                                            <span
+                                                className={`font-bold ${manga.serialization_status === 'ongoing' ? 'cursor-pointer hover:text-primary transition-colors' : ''}`}
+                                                onClick={handleIncrementChapter}
+                                                title={manga.serialization_status === 'ongoing' ? "Click to +1 latest chapter" : ""}
+                                            >
+                                                {manga.latest_chapter}
+                                            </span>
+                                        </>
+                                    ) : ''}
                                     {manga.latest_chapter && manga.latest_chapter > 0 ? (
                                         <span className="text-sm font-bold text-primary ml-auto">{progressPercentage}%</span>
                                     ) : null}
@@ -121,6 +160,16 @@ export function MangaDetail() {
                                             style={{ width: `${progressPercentage}%` }}
                                         ></div>
                                     </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="meta-item">
+                            <span className="meta-label">{t('detail.tracking_dates', 'Tracking Dates')}</span>
+                            <div className="meta-value text-sm flex flex-col gap-1 text-muted">
+                                <div><span className="font-bold">Added:</span> {new Date(manga.created_at).toLocaleDateString()}</div>
+                                {manga.status_updated_at && (
+                                    <div><span className="font-bold">Last Read:</span> {new Date(manga.status_updated_at).toLocaleDateString()}</div>
                                 )}
                             </div>
                         </div>

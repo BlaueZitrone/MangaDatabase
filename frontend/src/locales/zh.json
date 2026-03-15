@@ -84,6 +84,7 @@
     },
     "sort": {
         "created_at": "最近添加",
+        "status_updated_at": "最后阅读时间",
         "updated_at": "最近更新",
         "publication_year": "出版年份",
         "overall_enjoyment": "最高评分"

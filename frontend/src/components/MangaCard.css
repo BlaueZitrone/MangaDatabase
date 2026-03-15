@@ -120,3 +120,19 @@
     color: var(--text-secondary);
     margin: 0;
 }
+
+/* Card Progress Bar */
+.progress-bar-bg-small {
+    width: 100%;
+    height: 4px;
+    background-color: var(--border-light);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.progress-bar-fill-small {
+    height: 100%;
+    background-color: var(--primary);
+    border-radius: var(--radius-full);
+    transition: width 0.3s ease;
+}
