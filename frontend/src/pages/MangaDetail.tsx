@@ -15,6 +15,10 @@ export function MangaDetail() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const progressPercentage = manga?.latest_chapter && manga.latest_chapter > 0
+        ? Math.min(100, Math.round(((manga.reading_progress || 0) / manga.latest_chapter) * 100))
+        : 0;
+
     useEffect(() => {
         if (!id) return;
 
@@ -72,7 +76,7 @@ export function MangaDetail() {
 
                     {manga.rating && (
                         <div className="card p-4 mt-6">
-                            <h3 className="text-sm font-bold text-muted mb-4 text-center">RATING PROFILE</h3>
+                            <h3 className="text-sm font-bold text-muted mb-4 text-center">{t('detail.rating_profile', 'RATING PROFILE')}</h3>
                             <RadarChart rating={manga.rating} />
                         </div>
                     )}
@@ -102,9 +106,22 @@ export function MangaDetail() {
 
                         <div className="meta-item">
                             <span className="meta-label">{t('detail.progress_label')}</span>
-                            <div className="meta-value flex items-center gap-2">
-                                <BookOpen size={16} className="text-primary" />
-                                {manga.reading_progress || 0} {manga.latest_chapter ? `/ ${manga.latest_chapter}` : ''}
+                            <div className="meta-value flex flex-col justify-center gap-2">
+                                <div className="flex items-center gap-2">
+                                    <BookOpen size={16} className="text-primary" />
+                                    <span>{manga.reading_progress || 0} {manga.latest_chapter ? `/ ${manga.latest_chapter}` : ''}</span>
+                                    {manga.latest_chapter && manga.latest_chapter > 0 ? (
+                                        <span className="text-sm font-bold text-primary ml-auto">{progressPercentage}%</span>
+                                    ) : null}
+                                </div>
+                                {manga.latest_chapter && manga.latest_chapter > 0 && (
+                                    <div className="progress-bar-bg mt-1">
+                                        <div
+                                            className="progress-bar-fill"
+                                            style={{ width: `${progressPercentage}%` }}
+                                        ></div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

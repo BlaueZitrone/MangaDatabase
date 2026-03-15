@@ -1,4 +1,5 @@
 import type { Rating } from '../types/manga';
+import { useTranslation } from 'react-i18next';
 import './RadarChart.css';
 
 interface RadarChartProps {
@@ -6,14 +7,16 @@ interface RadarChartProps {
 }
 
 export function RadarChart({ rating }: RadarChartProps) {
+    const { t } = useTranslation();
+
     // Hexagon requires 6 data points
     const points = [
-        { label: 'Art Style', value: rating.art_style || 0 },
-        { label: 'Story', value: rating.story || 0 },
-        { label: 'Characters', value: rating.characters || 0 },
-        { label: 'World', value: rating.world_building || 0 },
-        { label: 'Emotion', value: rating.emotional_impact || 0 },
-        { label: 'Enjoyment', value: rating.overall_enjoyment || 0 }
+        { label: t('form.art_style', 'Art Style'), value: rating.art_style || 0 },
+        { label: t('form.story', 'Story'), value: rating.story || 0 },
+        { label: t('form.characters', 'Characters'), value: rating.characters || 0 },
+        { label: t('form.world_building', 'World'), value: rating.world_building || 0 },
+        { label: t('form.emotional_impact', 'Emotion'), value: rating.emotional_impact || 0 },
+        { label: t('form.overall_enjoyment', 'Enjoyment'), value: rating.overall_enjoyment || 0 }
     ];
 
     const size = 300;
