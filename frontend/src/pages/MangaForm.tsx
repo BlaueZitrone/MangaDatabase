@@ -105,6 +105,28 @@ export function MangaForm() {
         }));
     };
 
+    const addExternalLink = () => {
+        setFormData(prev => ({
+            ...prev,
+            external_links: [...(prev.external_links || []), { id: 0, manga_id: 0, label: '', url: '' }]
+        }));
+    };
+
+    const updateExternalLink = (index: number, field: string, value: string) => {
+        setFormData(prev => {
+            const newLinks = [...(prev.external_links || [])];
+            newLinks[index] = { ...newLinks[index], [field]: value };
+            return { ...prev, external_links: newLinks };
+        });
+    };
+
+    const removeExternalLink = (index: number) => {
+        setFormData(prev => ({
+            ...prev,
+            external_links: (prev.external_links || []).filter((_, i) => i !== index)
+        }));
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
@@ -117,7 +139,8 @@ export function MangaForm() {
                 titles: formData.titles?.filter(t => t.title.trim() !== '') || [],
                 author_ids: formData.authors?.map(a => ({ author_id: a.id, role: a.role || 'Author' })) || [],
                 preset_tag_ids: formData.preset_tags?.map(t => t.id) || [],
-                custom_tag_names: formData.custom_tags?.map(t => t.name) || []
+                custom_tag_names: formData.custom_tags?.map(t => t.name) || [],
+                external_links: formData.external_links?.filter(l => l.url.trim() !== '') || []
             };
 
             console.log("Submitting Payload:", payload);
@@ -404,6 +427,45 @@ export function MangaForm() {
                                 </div>
                             </div>
                         ))}
+                    </div>
+                </section>
+
+                {/* External Links Section */}
+                <section className="form-section card">
+                    <div className="flex justify-between items-center mb-4 border-bottom pb-4">
+                        <h2 className="text-lg font-bold">{t('form.external_links', 'External Links')}</h2>
+                        <button type="button" onClick={addExternalLink} className="btn btn-ghost text-sm">
+                            <Plus size={16} /> {t('form.add_link', 'Add Link')}
+                        </button>
+                    </div>
+
+                    <div className="flex-col gap-3">
+                        {formData.external_links?.map((link, i) => (
+                            <div key={i} className="flex gap-3 items-center mb-2">
+                                <div className="w-1/3">
+                                    <input
+                                        type="text"
+                                        className="input w-full"
+                                        placeholder="Label (e.g. Bangumi)"
+                                        value={link.label}
+                                        onChange={(e) => updateExternalLink(i, 'label', e.target.value)}
+                                    />
+                                </div>
+                                <input
+                                    type="url"
+                                    className="input flex-1"
+                                    placeholder="https://"
+                                    value={link.url}
+                                    onChange={(e) => updateExternalLink(i, 'url', e.target.value)}
+                                />
+                                <button type="button" onClick={() => removeExternalLink(i)} className="btn btn-ghost text-danger p-2">
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        ))}
+                        {(!formData.external_links || formData.external_links.length === 0) && (
+                            <div className="text-muted text-sm italic">{t('form.no_links', 'No external links added yet.')}</div>
+                        )}
                     </div>
                 </section>
 
