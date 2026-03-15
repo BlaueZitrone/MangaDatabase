@@ -27,7 +27,7 @@ export function Home() {
                 status: statusFilter,
                 sort_by: sortBy,
                 page: pageNum,
-                page_size: 48,
+                page_size: 500,
             });
             if (pageNum === 1) {
                 setData(res.data || []);
