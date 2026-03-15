@@ -12,20 +12,29 @@ export function Home() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(false);
+
     // Filters state (placeholder for full filter panel)
     const [statusFilter, setStatusFilter] = useState('');
     const [sortBy, setSortBy] = useState('created_at');
 
-    const loadManga = async () => {
+    const loadManga = async (pageNum = 1) => {
         try {
-            setLoading(true);
+            if (pageNum === 1) setLoading(true);
             setError(null);
             const res = await fetchMangaList({
                 status: statusFilter,
                 sort_by: sortBy,
+                page: pageNum,
                 page_size: 48,
             });
-            setData(res.data || []);
+            if (pageNum === 1) {
+                setData(res.data || []);
+            } else {
+                setData(prev => [...prev, ...(res.data || [])]);
+            }
+            setHasMore(res.page < res.total_pages);
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Failed to load data');
         } finally {
@@ -34,9 +43,16 @@ export function Home() {
     };
 
     useEffect(() => {
-        loadManga();
+        setPage(1);
+        loadManga(1);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [statusFilter, sortBy]);
+
+    const handleLoadMore = () => {
+        const nextPage = page + 1;
+        setPage(nextPage);
+        loadManga(nextPage);
+    };
 
     return (
         <div className="home-page animate-fade-in">
@@ -88,11 +104,20 @@ export function Home() {
                     <p>No manga found. Start by adding some!</p>
                 </div>
             ) : (
-                <div className="manga-grid">
-                    {data.map((manga) => (
-                        <MangaCard key={manga.id} manga={manga} />
-                    ))}
-                </div>
+                <>
+                    <div className="manga-grid">
+                        {data.map((manga) => (
+                            <MangaCard key={manga.id} manga={manga} />
+                        ))}
+                    </div>
+                    {hasMore && (
+                        <div className="flex justify-center mt-8 mb-4">
+                            <button onClick={handleLoadMore} disabled={loading} className="btn btn-secondary px-8">
+                                {loading ? t('common.loading', 'Loading...') : 'Load More'}
+                            </button>
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );
