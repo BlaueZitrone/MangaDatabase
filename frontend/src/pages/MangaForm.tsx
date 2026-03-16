@@ -41,6 +41,7 @@ export function MangaForm() {
 
     const [presetCategories, setPresetCategories] = useState<PresetCategory[]>([]);
     const [authorSearchText, setAuthorSearchText] = useState('');
+    const [customTagInput, setCustomTagInput] = useState('');
     const [authorResults, setAuthorResults] = useState<{ id: number, name: string }[]>([]);
 
     useEffect(() => {
@@ -127,6 +128,31 @@ export function MangaForm() {
         }));
     };
 
+    const handleAddCustomTag = (e: React.KeyboardEvent<HTMLInputElement> | React.MouseEvent<HTMLButtonElement>) => {
+        if ('key' in e && e.key !== 'Enter') return;
+        e.preventDefault();
+
+        const tag = customTagInput.trim();
+        if (!tag) return;
+
+        // check if exists
+        const exists = formData.custom_tags?.some(t => t.name.toLowerCase() === tag.toLowerCase());
+        if (!exists) {
+            setFormData(prev => ({
+                ...prev,
+                custom_tags: [...(prev.custom_tags || []), { id: Date.now(), name: tag, created_at: '' }]
+            }));
+        }
+        setCustomTagInput('');
+    };
+
+    const handleRemoveCustomTag = (tagToRemove: string) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_tags: (prev.custom_tags || []).filter(t => t.name !== tagToRemove)
+        }));
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
@@ -142,6 +168,11 @@ export function MangaForm() {
                 custom_tag_names: formData.custom_tags?.map(t => t.name) || [],
                 external_links: formData.external_links?.filter(l => l.url.trim() !== '') || []
             };
+
+            // Parse created_at if edited
+            if (formData.created_at) {
+                payload.created_at = new Date(formData.created_at).toISOString();
+            }
 
             console.log("Submitting Payload:", payload);
 
@@ -215,6 +246,16 @@ export function MangaForm() {
                                 <option value="hiatus">{t('status.hiatus')}</option>
                                 <option value="cancelled">{t('status.cancelled')}</option>
                             </select>
+                        </div>
+                        <div className="form-group">
+                            <label>{t('form.added_date', 'Added Date')}</label>
+                            <input
+                                type="datetime-local"
+                                name="created_at"
+                                value={formData.created_at ? new Date(formData.created_at).toISOString().slice(0, 16) : ''}
+                                onChange={(e) => setFormData(p => ({ ...p, created_at: e.target.value }))}
+                                className="input"
+                            />
                         </div>
                     </div>
                 </section>
@@ -427,6 +468,40 @@ export function MangaForm() {
                                 </div>
                             </div>
                         ))}
+                    </div>
+
+                    <div className="mt-6 border-t border-light pt-4">
+                        <h3 className="text-sm font-bold text-muted mb-2 uppercase">{t('form.custom_tags', 'Custom Tags')}</h3>
+                        <div className="flex gap-2 max-w-sm mb-3">
+                            <input
+                                type="text"
+                                className="input flex-1"
+                                placeholder={t('form.add_custom_tag_placeholder', 'Add a tag and press Enter')}
+                                value={customTagInput}
+                                onChange={(e) => setCustomTagInput(e.target.value)}
+                                onKeyDown={handleAddCustomTag}
+                            />
+                            <button type="button" onClick={handleAddCustomTag} className="btn btn-secondary text-sm">
+                                <Plus size={16} />
+                            </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {formData.custom_tags?.map(t => (
+                                <span key={t.id} className="badge bg-panel text-primary border border-primary/20 p-1.5 rounded-full flex items-center gap-1.5">
+                                    <span className="text-xs px-1">{t.name}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveCustomTag(t.name)}
+                                        className="text-muted hover:text-danger rounded-full bg-white/50 p-0.5"
+                                    >
+                                        <X size={12} />
+                                    </button>
+                                </span>
+                            ))}
+                            {(!formData.custom_tags || formData.custom_tags.length === 0) && (
+                                <span className="text-muted text-sm">{t('form.no_custom_tags', 'No custom tags added.')}</span>
+                            )}
+                        </div>
                     </div>
                 </section>
 

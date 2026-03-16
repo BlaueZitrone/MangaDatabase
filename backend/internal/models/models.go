@@ -145,6 +145,7 @@ type CreateMangaRequest struct {
 	SerializationStatus string              `json:"serialization_status"`
 	LatestChapter       *int                `json:"latest_chapter"`
 	StatusUpdatedAt     *time.Time          `json:"status_updated_at"`
+	CreatedAt           *time.Time          `json:"created_at"`
 	ReadingProgress     *int                `json:"reading_progress"`
 	PersonalNotes       *string             `json:"personal_notes"`
 	AuthorIDs           []AuthorRoleInput   `json:"author_ids"`

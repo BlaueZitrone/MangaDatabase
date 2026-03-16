@@ -23,6 +23,10 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 	defer tx.Rollback()
 
 	now := time.Now().UTC()
+	createdAt := now
+	if req.CreatedAt != nil {
+		createdAt = req.CreatedAt.UTC()
+	}
 
 	// Insert manga base record
 	status := req.SerializationStatus
@@ -37,7 +41,7 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
 		status, req.LatestChapter, req.StatusUpdatedAt,
-		req.ReadingProgress, req.PersonalNotes, now, now,
+		req.ReadingProgress, req.PersonalNotes, createdAt, now,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("insert manga: %w", err)
@@ -209,19 +213,35 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 		status = "unknown"
 	}
 
-	// Update manga base record
-	_, err = tx.Exec(`
-		UPDATE manga SET original_language = ?, display_language = ?,
-			publication_year = ?, serialization_status = ?,
-			latest_chapter = ?, status_updated_at = ?,
-			reading_progress = ?, personal_notes = ?, updated_at = ?
-		WHERE id = ?`,
-		req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
-		status, req.LatestChapter, req.StatusUpdatedAt,
-		req.ReadingProgress, req.PersonalNotes, now, id,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("update manga: %w", err)
+	var errs error
+	if req.CreatedAt != nil {
+		// Update manga base record including created_at
+		_, errs = tx.Exec(`
+			UPDATE manga SET original_language = ?, display_language = ?,
+				publication_year = ?, serialization_status = ?,
+				latest_chapter = ?, status_updated_at = ?,
+				reading_progress = ?, personal_notes = ?, created_at = ?, updated_at = ?
+			WHERE id = ?`,
+			req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
+			status, req.LatestChapter, req.StatusUpdatedAt,
+			req.ReadingProgress, req.PersonalNotes, req.CreatedAt.UTC(), now, id,
+		)
+	} else {
+		// Update manga base record
+		_, errs = tx.Exec(`
+			UPDATE manga SET original_language = ?, display_language = ?,
+				publication_year = ?, serialization_status = ?,
+				latest_chapter = ?, status_updated_at = ?,
+				reading_progress = ?, personal_notes = ?, updated_at = ?
+			WHERE id = ?`,
+			req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
+			status, req.LatestChapter, req.StatusUpdatedAt,
+			req.ReadingProgress, req.PersonalNotes, now, id,
+		)
+	}
+
+	if errs != nil {
+		return nil, fmt.Errorf("update manga: %w", errs)
 	}
 
 	// Replace titles
