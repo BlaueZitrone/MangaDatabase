@@ -15,8 +15,9 @@ import (
 func (h *Handler) RegisterImageRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/manga/{id}/covers", h.UploadMangaCover)
 	mux.HandleFunc("POST /api/manga/{id}/covers/url", h.UploadMangaCoverURL)
-	mux.HandleFunc("POST /api/authors/{id}/avatar", h.UploadAuthorAvatar)
 }
+
+
 
 // UploadMangaCover handles POST /api/manga/{id}/covers
 // Expects multipart form with fields: "file" (image) and "language_code"
@@ -197,75 +198,4 @@ func (h *Handler) UploadMangaCoverURL(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// UploadAuthorAvatar handles POST /api/authors/{id}/avatar
-// Expects multipart form with field: "file" (image)
-func (h *Handler) UploadAuthorAvatar(w http.ResponseWriter, r *http.Request) {
-	authorID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid author ID")
-		return
-	}
 
-	// Verify author exists
-	author, err := h.DB.GetAuthor(authorID)
-	if err != nil || author == nil {
-		respondError(w, http.StatusNotFound, "Author not found")
-		return
-	}
-
-	// Parse multipart form (max 5MB)
-	if err := r.ParseMultipartForm(5 << 20); err != nil {
-		respondError(w, http.StatusBadRequest, "Failed to parse form: "+err.Error())
-		return
-	}
-
-	file, header, err := r.FormFile("file")
-	if err != nil {
-		respondError(w, http.StatusBadRequest, "File is required: "+err.Error())
-		return
-	}
-	defer file.Close()
-
-	// Validate file type
-	ext := strings.ToLower(filepath.Ext(header.Filename))
-	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" {
-		respondError(w, http.StatusBadRequest, "Unsupported image format. Use JPG, PNG, or WebP")
-		return
-	}
-
-	// Save file
-	authorDir := filepath.Join(h.DataDir, "images", "authors")
-	if err := os.MkdirAll(authorDir, 0755); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to create directory")
-		return
-	}
-
-	// Use timestamp to avoid caching issues
-	filename := fmt.Sprintf("%d_%d%s", authorID, time.Now().Unix(), ext)
-	filePath := filepath.Join(authorDir, filename)
-
-	dst, err := os.Create(filePath)
-	if err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to save file")
-		return
-	}
-	defer dst.Close()
-
-	if _, err := io.Copy(dst, file); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to write file")
-		return
-	}
-
-	// Store relative path
-	relativePath := fmt.Sprintf("authors/%s", filename)
-	if err := h.DB.SetAuthorAvatar(authorID, relativePath); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to save avatar: "+err.Error())
-		return
-	}
-
-	respondJSON(w, http.StatusOK, map[string]string{
-		"message":   "Avatar uploaded",
-		"path":      relativePath,
-		"image_url": "/images/" + relativePath,
-	})
-}

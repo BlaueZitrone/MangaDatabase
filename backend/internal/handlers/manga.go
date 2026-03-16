@@ -16,6 +16,7 @@ func (h *Handler) RegisterMangaRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/manga/{id}", h.UpdateManga)
 	mux.HandleFunc("DELETE /api/manga/{id}", h.DeleteManga)
 	mux.HandleFunc("PATCH /api/manga/{id}/progress", h.IncrementProgress)
+	mux.HandleFunc("GET /api/platform-names", h.ListPlatformNames)
 }
 
 // CreateManga handles POST /api/manga
@@ -139,19 +140,12 @@ func (h *Handler) ListManga(w http.ResponseWriter, r *http.Request) {
 		q.YearTo = &y
 	}
 
-	// Parse tag_ids (comma-separated)
-	if v := r.URL.Query().Get("tag_ids"); v != "" {
-		for _, s := range splitAndTrim(v, ",") {
-			id, err := strconv.ParseInt(s, 10, 64)
-			if err == nil {
-				q.TagIDs = append(q.TagIDs, id)
-			}
+	// Parse tags (multiple "tag_names" params or legacy "tags" CSV)
+	q.TagNames = r.URL.Query()["tag_names"]
+	if len(q.TagNames) == 0 {
+		if v := r.URL.Query().Get("tags"); v != "" {
+			q.TagNames = splitAndTrim(v, ",")
 		}
-	}
-
-	// Parse custom_tags (comma-separated)
-	if v := r.URL.Query().Get("custom_tags"); v != "" {
-		q.CustomTagNames = splitAndTrim(v, ",")
 	}
 
 	result, err := h.DB.ListManga(q)
@@ -197,4 +191,20 @@ func (h *Handler) IncrementProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, manga)
+}
+
+// ListPlatformNames handles GET /api/platform-names?type=social|external|all
+func (h *Handler) ListPlatformNames(w http.ResponseWriter, r *http.Request) {
+	sourceType := r.URL.Query().Get("type")
+	names, err := h.DB.GetPlatformSuggestions(sourceType)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to list platform names: "+err.Error())
+		return
+	}
+
+	if names == nil {
+		names = []string{}
+	}
+
+	respondJSON(w, http.StatusOK, names)
 }

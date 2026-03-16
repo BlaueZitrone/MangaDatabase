@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { fetchMangaList } from '../api/client';
 import type { Manga } from '../types/manga';
 import { MangaCard } from '../components/MangaCard';
-import { Filter } from 'lucide-react';
+import { Filter, X } from 'lucide-react';
+import { fetchCustomTags } from '../api/client';
+import type { CustomTag } from '../types/manga';
+import { useSearch } from '../contexts/SearchContext';
 import './Home.css';
 
 export function Home() {
@@ -14,10 +17,24 @@ export function Home() {
 
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
-
-    // Filters state (placeholder for full filter panel)
+    // Filters state
     const [statusFilter, setStatusFilter] = useState('');
     const [sortBy, setSortBy] = useState('created_at');
+    const { search, setSearch } = useSearch();
+    const [allTags, setAllTags] = useState<CustomTag[]>([]);
+    const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+
+    useEffect(() => {
+        const loadTags = async () => {
+            try {
+                const tags = await fetchCustomTags();
+                setAllTags(tags);
+            } catch (err) {
+                console.error('Failed to load tags:', err);
+            }
+        };
+        loadTags();
+    }, []);
 
     const loadManga = async (pageNum = 1) => {
         try {
@@ -26,6 +43,8 @@ export function Home() {
             const res = await fetchMangaList({
                 status: statusFilter,
                 sort_by: sortBy,
+                search: search,
+                tag_names: Array.from(selectedTags),
                 page: pageNum,
                 page_size: 500,
             });
@@ -44,9 +63,12 @@ export function Home() {
 
     useEffect(() => {
         setPage(1);
-        loadManga(1);
+        const timer = setTimeout(() => {
+            loadManga(1);
+        }, 300); // Simple debounce
+        return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [statusFilter, sortBy]);
+    }, [statusFilter, sortBy, search, selectedTags]);
 
     const handleLoadMore = () => {
         const nextPage = page + 1;
@@ -80,13 +102,55 @@ export function Home() {
                         <option value="status_updated_at">{t('sort.status_updated_at', 'Last Read Date')}</option>
                         <option value="updated_at">{t('sort.updated_at')}</option>
                         <option value="publication_year">{t('sort.publication_year')}</option>
-                        <option value="overall_enjoyment">{t('sort.overall_enjoyment')}</option>
-                    </select>
 
-                    <button className="btn btn-ghost filter-btn">
-                        <Filter size={18} />
-                        <span className="hidden-sm">{t('filter.filters')}</span>
+                    </select>
+                </div>
+            </div>
+
+            <div className="tag-filter-container">
+                <div className="tag-filter-bar">
+                    {/* Virtual "No Tags" Pill */}
+                    <button
+                        className={`tag-pill-filter special ${selectedTags.has('__no_tags__') ? 'active' : ''}`}
+                        onClick={() => {
+                            const newSet = new Set(selectedTags);
+                            if (newSet.has('__no_tags__')) newSet.delete('__no_tags__');
+                            else newSet.add('__no_tags__');
+                            setSelectedTags(newSet);
+                        }}
+                    >
+                        <Filter size={12} className="special-icon" />
+                        {t('filter.no_tags', 'No Tags')}
                     </button>
+
+                    {allTags.map(tag => (
+                        <button
+                            key={tag.id}
+                            className={`tag-pill-filter ${selectedTags.has(tag.name) ? 'active' : ''}`}
+                            onClick={() => {
+                                const newSet = new Set(selectedTags);
+                                if (newSet.has(tag.name)) newSet.delete(tag.name);
+                                else newSet.add(tag.name);
+                                setSelectedTags(newSet);
+                            }}
+                        >
+                            {tag.name}
+                            {(tag.usage_count ?? 0) > 0 && <span className="tag-count">{tag.usage_count}</span>}
+                        </button>
+                    ))}
+                    {(selectedTags.size > 0 || search || statusFilter) && (
+                        <button
+                            className="clear-filters-btn"
+                            onClick={() => {
+                                setSelectedTags(new Set());
+                                setSearch('');
+                                setStatusFilter('');
+                            }}
+                        >
+                            <X size={14} />
+                            {t('filter.clear_all', 'Clear All')}
+                        </button>
+                    )}
                 </div>
             </div>
 

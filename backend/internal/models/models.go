@@ -20,10 +20,8 @@ type Manga struct {
 	Titles        []MangaTitle   `json:"titles"`
 	Covers        []MangaCover   `json:"covers"`
 	Authors       []AuthorBrief  `json:"authors"`
-	PresetTags    []PresetTag    `json:"preset_tags"`
-	CustomTags    []CustomTag    `json:"custom_tags"`
+	Tags          []CustomTag    `json:"tags"`
 	ExternalLinks []ExternalLink `json:"external_links"`
-	Rating        *Rating        `json:"rating"`
 
 	// Computed display fields
 	DisplayTitle string `json:"display_title"`
@@ -51,9 +49,9 @@ type Author struct {
 	ID          int64             `json:"id"`
 	Name        string            `json:"name"`
 	Aliases     []string          `json:"aliases"`
-	Nationality *string           `json:"nationality"`
 	SocialLinks map[string]string `json:"social_links"`
-	AvatarPath  *string           `json:"avatar_path"`
+	BornDate    *string           `json:"born_date"`
+	DiedDate    *string           `json:"died_date"`
 	CreatedAt   time.Time         `json:"created_at"`
 	UpdatedAt   time.Time         `json:"updated_at"`
 
@@ -84,32 +82,14 @@ type MangaBrief struct {
 	DisplayCover string `json:"display_cover"`
 }
 
-// PresetTagCategory represents a category of preset tags.
-type PresetTagCategory struct {
-	ID            int64  `json:"id"`
-	Name          string `json:"name"`
-	DisplayNameEN string `json:"display_name_en"`
-	DisplayNameZH string `json:"display_name_zh"`
-	SelectionMode string `json:"selection_mode"`
 
-	Tags []PresetTag `json:"tags"`
-}
-
-// PresetTag represents a single preset tag within a category.
-type PresetTag struct {
-	ID            int64  `json:"id"`
-	CategoryID    int64  `json:"category_id"`
-	CategoryName  string `json:"category_name,omitempty"`
-	Name          string `json:"name"`
-	DisplayNameEN string `json:"display_name_en"`
-	DisplayNameZH string `json:"display_name_zh"`
-}
 
 // CustomTag represents a user-created free-form tag.
 type CustomTag struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         int64     `json:"id"`
+	Name       string    `json:"name"`
+	CreatedAt  time.Time `json:"created_at"`
+	UsageCount int       `json:"usage_count"`
 }
 
 // ExternalLink represents an external URL associated with a manga.
@@ -120,17 +100,7 @@ type ExternalLink struct {
 	URL     string `json:"url"`
 }
 
-// Rating represents 6-dimension manga ratings.
-type Rating struct {
-	ID               int64 `json:"id"`
-	MangaID          int64 `json:"manga_id"`
-	ArtStyle         *int  `json:"art_style"`
-	Story            *int  `json:"story"`
-	Characters       *int  `json:"characters"`
-	WorldBuilding    *int  `json:"world_building"`
-	EmotionalImpact  *int  `json:"emotional_impact"`
-	OverallEnjoyment *int  `json:"overall_enjoyment"`
-}
+
 
 // ============================================
 // Request/Response types
@@ -149,10 +119,8 @@ type CreateMangaRequest struct {
 	ReadingProgress     *int                `json:"reading_progress"`
 	PersonalNotes       *string             `json:"personal_notes"`
 	AuthorIDs           []AuthorRoleInput   `json:"author_ids"`
-	PresetTagIDs        []int64             `json:"preset_tag_ids"`
-	CustomTagNames      []string            `json:"custom_tag_names"`
+	TagNames            []string            `json:"tag_names"`
 	ExternalLinks       []ExternalLinkInput `json:"external_links"`
-	Rating              *RatingInput        `json:"rating"`
 }
 
 // MangaTitleInput is used in create/update requests.
@@ -173,24 +141,16 @@ type ExternalLinkInput struct {
 	URL   string `json:"url" validate:"required"`
 }
 
-// RatingInput is used in create/update requests.
-type RatingInput struct {
-	ArtStyle         *int `json:"art_style"`
-	Story            *int `json:"story"`
-	Characters       *int `json:"characters"`
-	WorldBuilding    *int `json:"world_building"`
-	EmotionalImpact  *int `json:"emotional_impact"`
-	OverallEnjoyment *int `json:"overall_enjoyment"`
-}
+
 
 // CreateAuthorRequest is the request body for creating a new author.
 type CreateAuthorRequest struct {
 	Name        string            `json:"name" validate:"required"` // primary name
 	Names       []AuthorNameInput `json:"names"`                    // multi-lingual names
 	Aliases     []string          `json:"aliases"`
-	Nationality *string           `json:"nationality"`
 	SocialLinks map[string]string `json:"social_links"`
-	AvatarPath  *string           `json:"avatar_path"`
+	BornDate    *string           `json:"born_date"`
+	DiedDate    *string           `json:"died_date"`
 }
 
 // AuthorNameInput is used in create/update requests.
@@ -212,8 +172,7 @@ type MangaListResponse struct {
 type MangaListQuery struct {
 	Search         string   `json:"search"`
 	AuthorID       *int64   `json:"author_id"`
-	TagIDs         []int64  `json:"tag_ids"`
-	CustomTagNames []string `json:"custom_tag_names"`
+	TagNames       []string `json:"tag_names"`
 	Status         string   `json:"status"`
 	YearFrom       *int     `json:"year_from"`
 	YearTo         *int     `json:"year_to"`

@@ -74,17 +74,10 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 		}
 	}
 
-	// Insert preset tag associations
-	for _, tagID := range req.PresetTagIDs {
-		_, err := tx.Exec(`INSERT INTO manga_preset_tags (manga_id, tag_id) VALUES (?, ?)`,
-			mangaID, tagID)
-		if err != nil {
-			return nil, fmt.Errorf("insert preset tag: %w", err)
-		}
-	}
 
-	// Insert custom tags (create if not exists, then associate)
-	for _, tagName := range req.CustomTagNames {
+
+	// Insert tags (create if not exists, then associate)
+	for _, tagName := range req.TagNames {
 		tagName = strings.TrimSpace(tagName)
 		if tagName == "" {
 			continue
@@ -115,17 +108,9 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 		}
 	}
 
-	// Insert ratings if provided
-	if req.Rating != nil {
-		_, err := tx.Exec(`
-			INSERT INTO ratings (manga_id, art_style, story, characters,
-				world_building, emotional_impact, overall_enjoyment)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			mangaID, req.Rating.ArtStyle, req.Rating.Story, req.Rating.Characters,
-			req.Rating.WorldBuilding, req.Rating.EmotionalImpact, req.Rating.OverallEnjoyment)
-		if err != nil {
-			return nil, fmt.Errorf("insert ratings: %w", err)
-		}
+	// Cleanup orphaned tags
+	if err := cleanupOrphanedTags(tx); err != nil {
+		return nil, fmt.Errorf("cleanup tags: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -172,23 +157,15 @@ func (db *DB) GetManga(id int64) (*models.Manga, error) {
 		return nil, err
 	}
 
-	// Load preset tags
-	if err := db.loadMangaPresetTags(manga); err != nil {
-		return nil, err
-	}
 
-	// Load custom tags
-	if err := db.loadMangaCustomTags(manga); err != nil {
+
+	// Load tags
+	if err := db.loadMangaTags(manga); err != nil {
 		return nil, err
 	}
 
 	// Load external links
 	if err := db.loadMangaExternalLinks(manga); err != nil {
-		return nil, err
-	}
-
-	// Load ratings
-	if err := db.loadMangaRating(manga); err != nil {
 		return nil, err
 	}
 
@@ -272,23 +249,13 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 		}
 	}
 
-	// Replace preset tag associations
-	if _, err := tx.Exec(`DELETE FROM manga_preset_tags WHERE manga_id = ?`, id); err != nil {
-		return nil, fmt.Errorf("delete preset tags: %w", err)
-	}
-	for _, tagID := range req.PresetTagIDs {
-		_, err := tx.Exec(`INSERT INTO manga_preset_tags (manga_id, tag_id) VALUES (?, ?)`,
-			id, tagID)
-		if err != nil {
-			return nil, fmt.Errorf("insert preset tag: %w", err)
-		}
-	}
 
-	// Replace custom tag associations
+
+	// Replace tag associations
 	if _, err := tx.Exec(`DELETE FROM manga_custom_tags WHERE manga_id = ?`, id); err != nil {
 		return nil, fmt.Errorf("delete custom tags: %w", err)
 	}
-	for _, tagName := range req.CustomTagNames {
+	for _, tagName := range req.TagNames {
 		tagName = strings.TrimSpace(tagName)
 		if tagName == "" {
 			continue
@@ -321,29 +288,9 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 		}
 	}
 
-	// Upsert ratings
-	if req.Rating != nil {
-		_, err := tx.Exec(`
-			INSERT INTO ratings (manga_id, art_style, story, characters,
-				world_building, emotional_impact, overall_enjoyment)
-			VALUES (?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT(manga_id) DO UPDATE SET
-				art_style = excluded.art_style,
-				story = excluded.story,
-				characters = excluded.characters,
-				world_building = excluded.world_building,
-				emotional_impact = excluded.emotional_impact,
-				overall_enjoyment = excluded.overall_enjoyment`,
-			id, req.Rating.ArtStyle, req.Rating.Story, req.Rating.Characters,
-			req.Rating.WorldBuilding, req.Rating.EmotionalImpact, req.Rating.OverallEnjoyment)
-		if err != nil {
-			return nil, fmt.Errorf("upsert ratings: %w", err)
-		}
-	} else {
-		// Remove ratings if set to nil
-		if _, err := tx.Exec(`DELETE FROM ratings WHERE manga_id = ?`, id); err != nil {
-			return nil, fmt.Errorf("delete ratings: %w", err)
-		}
+	// Cleanup orphaned tags
+	if err := cleanupOrphanedTags(tx); err != nil {
+		return nil, fmt.Errorf("cleanup tags: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -355,7 +302,13 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 
 // DeleteManga deletes a manga and all related data (via CASCADE).
 func (db *DB) DeleteManga(id int64) error {
-	result, err := db.Exec(`DELETE FROM manga WHERE id = ?`, id)
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(`DELETE FROM manga WHERE id = ?`, id)
 	if err != nil {
 		return fmt.Errorf("delete manga: %w", err)
 	}
@@ -363,7 +316,13 @@ func (db *DB) DeleteManga(id int64) error {
 	if rows == 0 {
 		return fmt.Errorf("manga not found")
 	}
-	return nil
+
+	// Cleanup orphaned tags
+	if err := cleanupOrphanedTags(tx); err != nil {
+		return fmt.Errorf("cleanup tags: %w", err)
+	}
+
+	return tx.Commit()
 }
 
 // ListManga returns a paginated, filtered, sorted list of manga.
@@ -388,14 +347,10 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 			SELECT ma.manga_id FROM manga_authors ma
 				JOIN authors a ON a.id = ma.author_id WHERE a.name LIKE ?
 			UNION
-			SELECT mpt.manga_id FROM manga_preset_tags mpt
-				JOIN preset_tags pt ON pt.id = mpt.tag_id
-				WHERE pt.display_name_en LIKE ? OR pt.display_name_zh LIKE ?
-			UNION
 			SELECT mct.manga_id FROM manga_custom_tags mct
 				JOIN custom_tags ct ON ct.id = mct.tag_id WHERE ct.name LIKE ?
 		)`)
-		args = append(args, searchPattern, searchPattern, searchPattern, searchPattern, searchPattern)
+		args = append(args, searchPattern, searchPattern, searchPattern)
 	}
 
 	// Filter by author
@@ -404,22 +359,20 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		args = append(args, *q.AuthorID)
 	}
 
-	// Filter by preset tags (AND logic — manga must have all specified tags)
-	if len(q.TagIDs) > 0 {
-		for _, tagID := range q.TagIDs {
-			conditions = append(conditions, `m.id IN (SELECT manga_id FROM manga_preset_tags WHERE tag_id = ?)`)
-			args = append(args, tagID)
-		}
-	}
 
-	// Filter by custom tags
-	if len(q.CustomTagNames) > 0 {
-		for _, name := range q.CustomTagNames {
-			conditions = append(conditions, `m.id IN (
-				SELECT mct.manga_id FROM manga_custom_tags mct
-				JOIN custom_tags ct ON ct.id = mct.tag_id WHERE ct.name = ?
-			)`)
-			args = append(args, name)
+
+	// Filter by tags
+	if len(q.TagNames) > 0 {
+		for _, name := range q.TagNames {
+			if name == "__no_tags__" {
+				conditions = append(conditions, `m.id NOT IN (SELECT manga_id FROM manga_custom_tags)`)
+			} else {
+				conditions = append(conditions, `m.id IN (
+					SELECT mct.manga_id FROM manga_custom_tags mct
+					JOIN custom_tags ct ON ct.id = mct.tag_id WHERE ct.name = ?
+				)`)
+				args = append(args, name)
+			}
 		}
 	}
 
@@ -465,31 +418,13 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		"updated_at":        "m.updated_at",
 		"status_updated_at": "m.status_updated_at",
 		"publication_year":  "m.publication_year",
-		"art_style":         "r.art_style",
-		"story":             "r.story",
-		"characters":        "r.characters",
-		"world_building":    "r.world_building",
-		"emotional_impact":  "r.emotional_impact",
-		"overall_enjoyment": "r.overall_enjoyment",
 	}
-	needRatingJoin := false
 	if col, ok := validSorts[q.SortBy]; ok {
 		order := "DESC"
 		if q.Order == "asc" {
 			order = "ASC"
 		}
 		orderBy = fmt.Sprintf("%s %s", col, order)
-		if strings.HasPrefix(q.SortBy, "art_") || q.SortBy == "story" ||
-			q.SortBy == "characters" || q.SortBy == "world_building" ||
-			q.SortBy == "emotional_impact" || q.SortBy == "overall_enjoyment" {
-			needRatingJoin = true
-		}
-	}
-
-	// Build main query
-	ratingJoin := ""
-	if needRatingJoin {
-		ratingJoin = "LEFT JOIN ratings r ON r.manga_id = m.id"
 	}
 
 	offset := (q.Page - 1) * q.PageSize
@@ -497,10 +432,10 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		SELECT m.id, m.original_language, m.display_language, m.publication_year,
 			m.serialization_status, m.latest_chapter, m.status_updated_at,
 			m.reading_progress, m.personal_notes, m.created_at, m.updated_at
-		FROM manga m %s %s
+		FROM manga m %s
 		ORDER BY %s
 		LIMIT ? OFFSET ?`,
-		ratingJoin, where, orderBy,
+		where, orderBy,
 	)
 
 	queryArgs := append(args, q.PageSize, offset)
@@ -533,13 +468,7 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		if err := db.loadMangaAuthors(&m); err != nil {
 			return nil, err
 		}
-		if err := db.loadMangaPresetTags(&m); err != nil {
-			return nil, err
-		}
-		if err := db.loadMangaCustomTags(&m); err != nil {
-			return nil, err
-		}
-		if err := db.loadMangaRating(&m); err != nil {
+		if err := db.loadMangaTags(&m); err != nil {
 			return nil, err
 		}
 		computeDisplayFields(&m)
@@ -624,45 +553,24 @@ func (db *DB) loadMangaAuthors(m *models.Manga) error {
 	return nil
 }
 
-func (db *DB) loadMangaPresetTags(m *models.Manga) error {
-	rows, err := db.Query(`
-		SELECT pt.id, pt.category_id, ptc.name, pt.name, pt.display_name_en, pt.display_name_zh
-		FROM preset_tags pt
-		JOIN manga_preset_tags mpt ON mpt.tag_id = pt.id
-		JOIN preset_tag_categories ptc ON ptc.id = pt.category_id
-		WHERE mpt.manga_id = ?`, m.ID)
-	if err != nil {
-		return fmt.Errorf("load preset tags: %w", err)
-	}
-	defer rows.Close()
-	m.PresetTags = []models.PresetTag{}
-	for rows.Next() {
-		var t models.PresetTag
-		if err := rows.Scan(&t.ID, &t.CategoryID, &t.CategoryName, &t.Name, &t.DisplayNameEN, &t.DisplayNameZH); err != nil {
-			return fmt.Errorf("scan preset tag: %w", err)
-		}
-		m.PresetTags = append(m.PresetTags, t)
-	}
-	return nil
-}
-
-func (db *DB) loadMangaCustomTags(m *models.Manga) error {
+func (db *DB) loadMangaTags(m *models.Manga) error {
 	rows, err := db.Query(`
 		SELECT ct.id, ct.name, ct.created_at
 		FROM custom_tags ct
 		JOIN manga_custom_tags mct ON mct.tag_id = ct.id
 		WHERE mct.manga_id = ?`, m.ID)
 	if err != nil {
-		return fmt.Errorf("load custom tags: %w", err)
+		return fmt.Errorf("load tags: %w", err)
 	}
 	defer rows.Close()
-	m.CustomTags = []models.CustomTag{}
+	m.Tags = []models.CustomTag{}
 	for rows.Next() {
 		var t models.CustomTag
 		if err := rows.Scan(&t.ID, &t.Name, &t.CreatedAt); err != nil {
-			return fmt.Errorf("scan custom tag: %w", err)
+			return fmt.Errorf("scan tag: %w", err)
 		}
-		m.CustomTags = append(m.CustomTags, t)
+		// Usage count not needed/computed for individual manga detail
+		m.Tags = append(m.Tags, t)
 	}
 	return nil
 }
@@ -684,25 +592,16 @@ func (db *DB) loadMangaExternalLinks(m *models.Manga) error {
 	return nil
 }
 
-func (db *DB) loadMangaRating(m *models.Manga) error {
-	r := &models.Rating{}
-	err := db.QueryRow(`
-		SELECT id, manga_id, art_style, story, characters,
-			world_building, emotional_impact, overall_enjoyment
-		FROM ratings WHERE manga_id = ?`, m.ID).Scan(
-		&r.ID, &r.MangaID, &r.ArtStyle, &r.Story, &r.Characters,
-		&r.WorldBuilding, &r.EmotionalImpact, &r.OverallEnjoyment,
-	)
-	if err == sql.ErrNoRows {
-		m.Rating = nil
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("load rating: %w", err)
-	}
-	m.Rating = r
-	return nil
+// cleanupOrphanedTags removes tags from the custom_tags table that are no longer referenced by any manga.
+func cleanupOrphanedTags(tx *sql.Tx) error {
+	_, err := tx.Exec(`
+		DELETE FROM custom_tags 
+		WHERE id NOT IN (SELECT DISTINCT tag_id FROM manga_custom_tags)
+	`)
+	return err
 }
+
+
 
 // computeDisplayFields resolves the display title and cover for a manga
 // based on display_language preference, falling back to original_language.
@@ -779,9 +678,9 @@ func (db *DB) CreateAuthor(req *models.CreateAuthorRequest) (*models.Author, err
 
 	now := time.Now().UTC()
 	result, err := tx.Exec(`
-		INSERT INTO authors (name, aliases, nationality, social_links, avatar_path, created_at, updated_at)
+		INSERT INTO authors (name, aliases, social_links, born_date, died_date, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		req.Name, string(aliasesJSON), req.Nationality, string(socialJSON), req.AvatarPath, now, now,
+		req.Name, string(aliasesJSON), string(socialJSON), req.BornDate, req.DiedDate, now, now,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("insert author: %w", err)
@@ -827,10 +726,10 @@ func (db *DB) GetAuthor(id int64) (*models.Author, error) {
 	var aliasesJSON, socialJSON string
 
 	err := db.QueryRow(`
-		SELECT id, name, aliases, nationality, social_links, avatar_path, created_at, updated_at
+		SELECT id, name, aliases, social_links, born_date, died_date, created_at, updated_at 
 		FROM authors WHERE id = ?`, id).Scan(
-		&author.ID, &author.Name, &aliasesJSON, &author.Nationality,
-		&socialJSON, &author.AvatarPath, &author.CreatedAt, &author.UpdatedAt,
+		&author.ID, &author.Name, &aliasesJSON,
+		&socialJSON, &author.BornDate, &author.DiedDate, &author.CreatedAt, &author.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -853,24 +752,30 @@ func (db *DB) GetAuthor(id int64) (*models.Author, error) {
 		return nil, err
 	}
 
-	// Load works (auto-populated from manga_authors)
+	if err := db.loadAuthorWorks(author); err != nil {
+		return nil, err
+	}
+	return author, nil
+}
+
+func (db *DB) loadAuthorWorks(a *models.Author) error {
 	rows, err := db.Query(`
 		SELECT m.id, m.original_language, m.display_language
 		FROM manga m
 		JOIN manga_authors ma ON ma.manga_id = m.id
-		WHERE ma.author_id = ?`, id)
+		WHERE ma.author_id = ?`, a.ID)
 	if err != nil {
-		return nil, fmt.Errorf("load works: %w", err)
+		return fmt.Errorf("load works: %w", err)
 	}
 	defer rows.Close()
 
-	author.Works = []models.MangaBrief{}
+	a.Works = []models.MangaBrief{}
 	for rows.Next() {
 		var mb models.MangaBrief
 		var origLang string
 		var dispLang *string
 		if err := rows.Scan(&mb.ID, &origLang, &dispLang); err != nil {
-			return nil, fmt.Errorf("scan work: %w", err)
+			return fmt.Errorf("scan work: %w", err)
 		}
 
 		// Get display title for this manga
@@ -895,10 +800,9 @@ func (db *DB) GetAuthor(id int64) (*models.Author, error) {
 			db.QueryRow(`SELECT file_path FROM manga_covers WHERE manga_id = ? LIMIT 1`, mb.ID).Scan(&mb.DisplayCover)
 		}
 
-		author.Works = append(author.Works, mb)
+		a.Works = append(a.Works, mb)
 	}
-
-	return author, nil
+	return nil
 }
 
 // UpdateAuthor updates an existing author.
@@ -920,10 +824,10 @@ func (db *DB) UpdateAuthor(id int64, req *models.CreateAuthorRequest) (*models.A
 
 	now := time.Now().UTC()
 	result, err := tx.Exec(`
-		UPDATE authors SET name = ?, aliases = ?, nationality = ?,
-			social_links = ?, avatar_path = ?, updated_at = ?
+		UPDATE authors SET name = ?, aliases = ?, social_links = ?,
+			born_date = ?, died_date = ?, updated_at = ?
 		WHERE id = ?`,
-		req.Name, string(aliasesJSON), req.Nationality, string(socialJSON), req.AvatarPath, now, id,
+		req.Name, string(aliasesJSON), string(socialJSON), req.BornDate, req.DiedDate, now, id,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("update author: %w", err)
@@ -969,17 +873,16 @@ func (db *DB) DeleteAuthor(id int64) error {
 
 // ListAuthors returns all authors.
 func (db *DB) ListAuthors() ([]models.Author, error) {
-	rows, err := db.Query(`SELECT id, name, aliases, nationality, social_links, avatar_path, created_at, updated_at FROM authors ORDER BY name`)
+	rows, err := db.Query(`SELECT id, name, aliases, social_links, born_date, died_date, created_at, updated_at FROM authors ORDER BY name`)
 	if err != nil {
 		return nil, fmt.Errorf("list authors: %w", err)
 	}
 	defer rows.Close()
-
-	var authors []models.Author
+	authors := []models.Author{}
 	for rows.Next() {
 		var a models.Author
 		var aliasesJSON, socialJSON string
-		if err := rows.Scan(&a.ID, &a.Name, &aliasesJSON, &a.Nationality, &socialJSON, &a.AvatarPath, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Name, &aliasesJSON, &socialJSON, &a.BornDate, &a.DiedDate, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan author: %w", err)
 		}
 		json.Unmarshal([]byte(aliasesJSON), &a.Aliases)
@@ -991,6 +894,9 @@ func (db *DB) ListAuthors() ([]models.Author, error) {
 			a.SocialLinks = map[string]string{}
 		}
 		if err := db.loadAuthorNames(&a); err != nil {
+			return nil, err
+		}
+		if err := db.loadAuthorWorks(&a); err != nil {
 			return nil, err
 		}
 		authors = append(authors, a)
@@ -1001,22 +907,24 @@ func (db *DB) ListAuthors() ([]models.Author, error) {
 	return authors, nil
 }
 
-// SearchAuthors searches authors by name for autocomplete.
 func (db *DB) SearchAuthors(query string) ([]models.Author, error) {
 	pattern := "%" + query + "%"
 	rows, err := db.Query(`
-		SELECT id, name, aliases, nationality, social_links, avatar_path, created_at, updated_at
-		FROM authors WHERE name LIKE ? ORDER BY name LIMIT 20`, pattern)
+		SELECT DISTINCT a.id, a.name, a.aliases, a.social_links, a.born_date, a.died_date, a.created_at, a.updated_at
+		FROM authors a
+		LEFT JOIN author_names an ON an.author_id = a.id
+		WHERE a.name LIKE ? OR an.name LIKE ?
+		ORDER BY a.name LIMIT 20`, pattern, pattern)
 	if err != nil {
 		return nil, fmt.Errorf("search authors: %w", err)
 	}
 	defer rows.Close()
 
-	var authors []models.Author
+	authors := []models.Author{}
 	for rows.Next() {
 		var a models.Author
 		var aliasesJSON, socialJSON string
-		if err := rows.Scan(&a.ID, &a.Name, &aliasesJSON, &a.Nationality, &socialJSON, &a.AvatarPath, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Name, &aliasesJSON, &socialJSON, &a.BornDate, &a.DiedDate, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan author: %w", err)
 		}
 		json.Unmarshal([]byte(aliasesJSON), &a.Aliases)
@@ -1030,10 +938,10 @@ func (db *DB) SearchAuthors(query string) ([]models.Author, error) {
 		if err := db.loadAuthorNames(&a); err != nil {
 			return nil, err
 		}
+		if err := db.loadAuthorWorks(&a); err != nil {
+			return nil, err
+		}
 		authors = append(authors, a)
-	}
-	if authors == nil {
-		authors = []models.Author{}
 	}
 	return authors, nil
 }
@@ -1075,56 +983,25 @@ func (db *DB) GetUsedLanguages() ([]string, error) {
 	return langs, nil
 }
 
-// GetPresetTagCategories returns all preset tag categories with their tags.
-func (db *DB) GetPresetTagCategories() ([]models.PresetTagCategory, error) {
-	catRows, err := db.Query(`SELECT id, name, display_name_en, display_name_zh, selection_mode FROM preset_tag_categories ORDER BY id`)
-	if err != nil {
-		return nil, fmt.Errorf("list categories: %w", err)
-	}
-	defer catRows.Close()
 
-	var categories []models.PresetTagCategory
-	for catRows.Next() {
-		var c models.PresetTagCategory
-		if err := catRows.Scan(&c.ID, &c.Name, &c.DisplayNameEN, &c.DisplayNameZH, &c.SelectionMode); err != nil {
-			return nil, fmt.Errorf("scan category: %w", err)
-		}
-
-		tagRows, err := db.Query(`SELECT id, category_id, name, display_name_en, display_name_zh FROM preset_tags WHERE category_id = ? ORDER BY id`, c.ID)
-		if err != nil {
-			return nil, fmt.Errorf("list tags for category %d: %w", c.ID, err)
-		}
-		c.Tags = []models.PresetTag{}
-		for tagRows.Next() {
-			var t models.PresetTag
-			if err := tagRows.Scan(&t.ID, &t.CategoryID, &t.Name, &t.DisplayNameEN, &t.DisplayNameZH); err != nil {
-				tagRows.Close()
-				return nil, fmt.Errorf("scan tag: %w", err)
-			}
-			c.Tags = append(c.Tags, t)
-		}
-		tagRows.Close()
-
-		categories = append(categories, c)
-	}
-	if categories == nil {
-		categories = []models.PresetTagCategory{}
-	}
-	return categories, nil
-}
 
 // GetCustomTags returns all custom tags.
 func (db *DB) GetCustomTags() ([]models.CustomTag, error) {
-	rows, err := db.Query(`SELECT id, name, created_at FROM custom_tags ORDER BY name`)
+	rows, err := db.Query(`
+		SELECT ct.id, ct.name, ct.created_at, COUNT(mct.manga_id) as usage_count
+		FROM custom_tags ct
+		LEFT JOIN manga_custom_tags mct ON ct.id = mct.tag_id
+		GROUP BY ct.id
+		ORDER BY usage_count DESC, ct.name ASC
+	`)
 	if err != nil {
 		return nil, fmt.Errorf("list custom tags: %w", err)
 	}
 	defer rows.Close()
-
 	var tags []models.CustomTag
 	for rows.Next() {
 		var t models.CustomTag
-		if err := rows.Scan(&t.ID, &t.Name, &t.CreatedAt); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &t.CreatedAt, &t.UsageCount); err != nil {
 			return nil, fmt.Errorf("scan custom tag: %w", err)
 		}
 		tags = append(tags, t)
@@ -1165,15 +1042,7 @@ func (db *DB) AddMangaCover(mangaID int64, languageCode string, filePath string)
 	return nil
 }
 
-// SetAuthorAvatar sets the avatar path for an author.
-func (db *DB) SetAuthorAvatar(authorID int64, filePath string) error {
-	_, err := db.Exec(`UPDATE authors SET avatar_path = ?, updated_at = ? WHERE id = ?`,
-		filePath, time.Now().UTC(), authorID)
-	if err != nil {
-		return fmt.Errorf("set avatar: %w", err)
-	}
-	return nil
-}
+
 
 // IncrementMangaProgress securely increments either reading_progress or latest_chapter
 func (db *DB) IncrementMangaProgress(id int64, field string) error {
@@ -1195,4 +1064,49 @@ func (db *DB) IncrementMangaProgress(id int64, field string) error {
 		return fmt.Errorf("manga not found")
 	}
 	return nil
+}
+// GetPlatformSuggestions returns unique platform names.
+// source can be "external", "social", or "all".
+func (db *DB) GetPlatformSuggestions(source string) ([]string, error) {
+	namesMap := make(map[string]bool)
+
+	// 1. Get from external_links
+	if source == "external" || source == "all" || source == "" {
+		labelRows, err := db.Query(`SELECT DISTINCT label FROM external_links WHERE label != ''`)
+		if err != nil {
+			return nil, fmt.Errorf("query external link labels: %w", err)
+		}
+		defer labelRows.Close()
+
+		for labelRows.Next() {
+			var label string
+			if err := labelRows.Scan(&label); err == nil {
+				namesMap[label] = true
+			}
+		}
+	}
+
+	// 2. Get from social_links JSON
+	if source == "social" || source == "all" || source == "" {
+		socialRows, err := db.Query(`SELECT DISTINCT key FROM authors, json_each(authors.social_links) WHERE key != ''`)
+		if err != nil {
+			return nil, fmt.Errorf("query social link keys: %w", err)
+		}
+		defer socialRows.Close()
+
+		for socialRows.Next() {
+			var key string
+			if err := socialRows.Scan(&key); err == nil {
+				namesMap[key] = true
+			}
+		}
+	}
+
+	// Convert to slice
+	var names []string
+	for name := range namesMap {
+		names = append(names, name)
+	}
+
+	return names, nil
 }

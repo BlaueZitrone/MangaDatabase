@@ -44,19 +44,13 @@ export interface AuthorName {
     name: string;
 }
 
-export interface PresetTag {
-    id: number;
-    category_id: number;
-    category_name: string;
-    name: string;
-    display_name_en: string;
-    display_name_zh: string;
-}
+
 
 export interface CustomTag {
     id: number;
     name: string;
     created_at: string;
+    usage_count?: number;
 }
 
 export interface ExternalLink {
@@ -66,16 +60,7 @@ export interface ExternalLink {
     url: string;
 }
 
-export interface Rating {
-    id: number;
-    manga_id: number;
-    art_style: number;
-    story: number;
-    characters: number;
-    world_building: number;
-    emotional_impact: number;
-    overall_enjoyment: number;
-}
+
 
 export interface Manga {
     id: number;
@@ -93,11 +78,10 @@ export interface Manga {
     titles: MangaTitle[];
     covers: MangaCover[];
     authors: AuthorBrief[];
-    preset_tags: PresetTag[];
-    custom_tags: CustomTag[];
+    tags: CustomTag[];
     external_links: ExternalLink[];
 
-    rating?: Rating;
+
 
     display_title: string;
     display_cover: string;

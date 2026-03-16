@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Users, PlusCircle, Settings } from 'lucide-react';
+import { BookOpen, Users, PlusCircle, Settings, Palette } from 'lucide-react';
 import classNames from 'classnames';
 import './Sidebar.css';
 
@@ -18,11 +18,33 @@ export function Sidebar({ isOpen }: SidebarProps) {
         { to: '/settings', icon: Settings, label: t('nav.settings') },
     ];
 
+    const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const color = e.target.value;
+        document.documentElement.style.setProperty('--bg-app', color);
+        localStorage.setItem('custom-bg-color', color);
+    };
+
     return (
         <aside className={classNames('sidebar', { 'sidebar-closed': !isOpen })}>
             <div className="sidebar-header">
-                <div className="logo-icon">M</div>
-                {isOpen && <span className="logo-text">{t('nav.mangadb')}</span>}
+                <div className="flex items-center gap-2">
+                    <div className="logo-icon">M</div>
+                    {isOpen && <span className="logo-text">{t('nav.mangadb')}</span>}
+                </div>
+                {isOpen && (
+                    <div className="color-picker-wrapper">
+                        <label htmlFor="bg-picker" className="color-picker-label" title="Customize Background">
+                            <Palette size={14} />
+                        </label>
+                        <input
+                            id="bg-picker"
+                            type="color"
+                            className="hidden"
+                            onChange={handleColorChange}
+                            defaultValue="#0f1115"
+                        />
+                    </div>
+                )}
             </div>
 
             <nav className="sidebar-nav">

@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './i18n';
 import { MainLayout } from './layouts/MainLayout';
+import { SearchProvider } from './contexts/SearchContext';
 import { Home } from './pages/Home';
 import { MangaDetail } from './pages/MangaDetail';
 import { MangaForm } from './pages/MangaForm';
@@ -13,6 +14,8 @@ const Settings = () => <div className="animate-fade-in"><h1 className="text-2xl 
 
 function App() {
   return (
+    <div className="flex">
+    <SearchProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<MainLayout />}>
@@ -28,6 +31,8 @@ function App() {
         </Route>
       </Routes>
     </BrowserRouter>
+    </SearchProvider>
+    </div>
   );
 }
 

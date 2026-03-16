@@ -14,7 +14,18 @@
         "save": "保存",
         "saving": "保存中...",
         "cancel": "取消",
-        "back": "返回"
+        "back": "返回",
+        "delete": "删除",
+        "confirm_delete": "您确定要删除这部漫画吗？此操作无法撤销。",
+        "confirm_delete_author": "确定要删除这位作家吗？此操作不可撤销，且会解除所有关联的作品关系。",
+        "born_date": "出生日期",
+        "died_date": "逝世日期",
+        "avatar": "作者照片",
+        "upload_photo": "上传图片文件",
+        "fetch_photo": "从 URL 获取",
+        "age": "年龄",
+        "edit_author": "编辑作者",
+        "add_author": "添加作者"
     },
     "form": {
         "edit_manga": "编辑漫画",
@@ -37,14 +48,7 @@
         "personal_notes": "个人笔记",
         "notes_placeholder": "在此添加你的笔记...",
         "save_failed": "保存失败",
-        "upload_failed": "上传失败",
-        "ratings": "评分",
-        "art_style": "画风",
-        "story": "故事/剧情",
-        "characters": "角色塑造",
-        "world_building": "世界观构建",
-        "emotional_impact": "情感共鸣",
-        "overall_enjoyment": "整体喜爱度"
+        "upload_failed": "上传失败"
     },
     "status": {
         "ongoing": "连载中",
@@ -75,7 +79,7 @@
         "died": "逝世",
         "biography": "简介",
         "no_cover": "无封面",
-        "rating_profile": "评分档案",
+
         "authors_label": "作者",
         "progress_label": "进度",
         "tags_label": "标签",
@@ -86,11 +90,13 @@
         "created_at": "最近添加",
         "status_updated_at": "最后阅读时间",
         "updated_at": "最近更新",
-        "publication_year": "出版年份",
-        "overall_enjoyment": "最高评分"
+        "publication_year": "出版年份"
     },
     "filter": {
-        "all_statuses": "全部状态",
-        "filters": "过滤"
+      "all_statuses": "全部状态",
+      "sorting": "排序",
+      "clear_all": "清除所有",
+      "no_tags": "无标签",
+      "filters": "过滤"
     }
 }

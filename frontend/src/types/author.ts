@@ -6,13 +6,12 @@ export interface Author {
     names?: AuthorName[];
     original_name?: string;
     aliases?: string[];
-    nationality?: string;
     biography?: string;
-    born_date?: string;
-    died_date?: string;
     website?: string;
     social_links?: Record<string, string>;
-    avatar_path?: string;
+    born_date?: string;
+    died_date?: string;
+    works_count?: number;
     created_at: string;
     updated_at: string;
 

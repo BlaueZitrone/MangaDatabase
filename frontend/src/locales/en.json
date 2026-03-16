@@ -14,7 +14,10 @@
         "save": "Save",
         "saving": "Saving...",
         "cancel": "Cancel",
-        "back": "Back"
+        "back": "Back",
+        "delete": "Delete",
+        "edit_author": "Edit Author",
+        "add_author": "Add Author"
     },
     "form": {
         "edit_manga": "Edit Manga",
@@ -37,14 +40,7 @@
         "personal_notes": "Personal Notes",
         "notes_placeholder": "Add your notes here...",
         "save_failed": "Save failed",
-        "upload_failed": "Upload failed",
-        "ratings": "Ratings",
-        "art_style": "Art Style",
-        "story": "Story",
-        "characters": "Characters",
-        "world_building": "World Building",
-        "emotional_impact": "Emotional Impact",
-        "overall_enjoyment": "Overall Enjoyment"
+        "upload_failed": "Upload failed"
     },
     "status": {
         "ongoing": "Ongoing",
@@ -75,7 +71,7 @@
         "died": "Died",
         "biography": "Biography",
         "no_cover": "No Cover",
-        "rating_profile": "RATING PROFILE",
+
         "authors_label": "Authors",
         "progress_label": "Progress",
         "tags_label": "Tags",
@@ -86,11 +82,13 @@
         "created_at": "Recently Added",
         "status_updated_at": "Last Read Date",
         "updated_at": "Recently Updated",
-        "publication_year": "Publication Year",
-        "overall_enjoyment": "Top Rated"
+        "publication_year": "Publication Year"
     },
     "filter": {
-        "all_statuses": "All Statuses",
-        "filters": "Filters"
+      "all_statuses": "All Statuses",
+      "sorting": "Sorting",
+      "clear_all": "Clear All",
+      "no_tags": "No Tags",
+      "filters": "Filters"
     }
 }

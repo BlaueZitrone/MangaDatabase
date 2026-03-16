@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchAuthor } from '../api/client';
+import { fetchAuthor, deleteAuthor } from '../api/client';
 import type { Author } from '../types/author';
 import { MangaCard } from '../components/MangaCard';
-import { ArrowLeft, User, Globe, Link as LinkIcon } from 'lucide-react';
+import { ArrowLeft, Globe, Link as LinkIcon, Trash2, Cake, Skull } from 'lucide-react';
 import './AuthorDetail.css';
 
 export function AuthorDetail() {
@@ -15,6 +15,20 @@ export function AuthorDetail() {
     const [author, setAuthor] = useState<Author | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const calculateAge = (born?: string, died?: string) => {
+        if (!born) return null;
+        const birthDate = new Date(born);
+        const endDate = died ? new Date(died) : new Date();
+        
+        let age = endDate.getFullYear() - birthDate.getFullYear();
+        const m = endDate.getMonth() - birthDate.getMonth();
+        if (m < 0 || (m === 0 && endDate.getDate() < birthDate.getDate())) {
+            age--;
+        }
+        return age;
+    };
 
     useEffect(() => {
         if (!id) return;
@@ -32,6 +46,21 @@ export function AuthorDetail() {
         loadData();
     }, [id]);
 
+    const handleDelete = async () => {
+        if (!author) return;
+        if (!window.confirm(t('common.confirm_delete_author', 'Are you sure you want to delete this author? This will remove all their associations.'))) return;
+
+        try {
+            setDeleting(true);
+            await deleteAuthor(author.id);
+            navigate('/authors');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to delete author');
+        } finally {
+            setDeleting(false);
+        }
+    };
+
     if (loading) return <div className="p-12 text-center text-muted">Loading...</div>;
 
     if (error || !author) {
@@ -43,6 +72,8 @@ export function AuthorDetail() {
         );
     }
 
+    const age = calculateAge(author.born_date, author.died_date);
+
     return (
         <div className="author-detail animate-fade-in pb-8">
             <div className="mb-6 flex">
@@ -51,89 +82,106 @@ export function AuthorDetail() {
                 </button>
             </div>
 
-            <div className="author-header card p-6 mb-8 flex gap-6 items-start flex-col md:flex-row">
-                <div className="author-avatar shrink-0 border border-light">
-                    {author.avatar_path ? (
-                        <img src={`/images/${author.avatar_path}`} alt={author.name} />
-                    ) : (
-                        <div className="no-avatar bg-panel flex items-center justify-center h-full w-full text-muted">
-                            <User size={64} opacity={0.5} />
+            <div className="author-header card p-6 mb-8">
+                <div className="author-info">
+                    <div className="flex justify-between items-start mb-6">
+                        <div className="flex-1">
+                            <h1 className="text-4xl font-bold mb-2">{author.name}</h1>
+                            
+                            {/* Names and Aliases */}
+                            <div className="text-muted flex flex-col gap-2">
+                                {author.names && author.names.length > 0 && (
+                                    <div className="flex gap-2 flex-wrap">
+                                        {author.names.map(n => (
+                                            <span key={n.id} className="badge bg-light text-secondary text-xs px-2 py-1 rounded border border-light">
+                                                <span className="opacity-50 mr-1">{n.language_code.toUpperCase()}</span>{n.name}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                                {author.aliases && author.aliases.length > 0 && (
+                                    <div className="flex gap-2 flex-wrap text-sm">
+                                        {author.aliases.map(alias => (
+                                            <span key={alias} className="text-muted">• {alias}</span>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    )}
-                </div>
 
-                <div className="author-info flex-1">
-                    <div className="flex justify-between items-start mb-2">
-                        <h1 className="text-3xl font-bold">{author.name}</h1>
-                        <button onClick={() => navigate(`/author/edit/${author.id}`)} className="btn btn-secondary text-sm">
-                            {t('common.edit', 'Edit Author')}
-                        </button>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => navigate(`/author/edit/${author.id}`)}
+                                className="btn btn-secondary text-sm"
+                            >
+                                {t('common.edit_author')}
+                            </button>
+                            <button
+                                onClick={handleDelete}
+                                className="btn btn-danger text-sm"
+                                disabled={deleting}
+                            >
+                                <Trash2 size={16} /> {deleting ? t('common.loading') : (t('common.delete') || 'Delete')}
+                            </button>
+                        </div>
                     </div>
 
-                    <div className="text-muted flex flex-col gap-1 mb-4">
-                        {author.names && author.names.length > 0 && (
-                            <div className="flex gap-2 flex-wrap">
-                                {author.names.map(n => (
-                                    <span key={n.id} className="badge bg-light text-secondary text-xs px-2 py-1 rounded">
-                                        <span className="opacity-50 mr-1">{n.language_code.toUpperCase()}</span>{n.name}
+                    <div className="flex flex-wrap gap-8 items-center mb-8 pb-6 border-bottom">
+                        {/* Dates Row */}
+                        <div className="flex gap-6">
+                            {author.born_date && (
+                                <div className="meta-item">
+                                    <span className="text-xs font-bold text-muted uppercase flex items-center gap-1 mb-1">
+                                        <Cake size={12} className="text-primary" />
+                                        {t('detail.born_date', 'Born')}
                                     </span>
-                                ))}
-                            </div>
-                        )}
-                        {author.aliases && author.aliases.length > 0 && (
-                            <div className="flex gap-2 flex-wrap text-sm mt-1">
-                                {author.aliases.map(alias => (
-                                    <span key={alias}>{alias}</span>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                                    <p className="font-medium">{author.born_date}</p>
+                                </div>
+                            )}
+                            {author.died_date && (
+                                <div className="meta-item">
+                                    <span className="text-xs font-bold text-muted uppercase flex items-center gap-1 mb-1">
+                                        <Skull size={12} className="text-danger" />
+                                        {t('detail.died_date', 'Died')}
+                                    </span>
+                                    <p className="font-medium">{author.died_date}</p>
+                                </div>
+                            )}
+                            {age !== null && (
+                                <div className="meta-item">
+                                    <span className="text-xs font-bold text-muted uppercase flex items-center gap-1 mb-1">
+                                        {t('detail.age', 'Age')}
+                                    </span>
+                                    <p className="text-primary font-bold text-lg leading-none">{age}</p>
+                                </div>
+                            )}
+                        </div>
 
-                    <div className="meta-grid mb-6">
-                        {author.nationality && (
-                            <div className="meta-item">
-                                <span className="text-xs font-bold text-muted uppercase">{t('detail.nationality')}</span>
-                                <p>{author.nationality}</p>
-                            </div>
-                        )}
-                        {author.born_date && (
-                            <div className="meta-item">
-                                <span className="text-xs font-bold text-muted uppercase">{t('detail.born')}</span>
-                                <p>{author.born_date}</p>
-                            </div>
-                        )}
-                        {author.died_date && (
-                            <div className="meta-item">
-                                <span className="text-xs font-bold text-muted uppercase">{t('detail.died')}</span>
-                                <p>{author.died_date}</p>
-                            </div>
-                        )}
-                    </div>
+                        {/* Social Links Row */}
+                        <div className="flex flex-wrap gap-2">
+                            {author.website && (
+                                <a href={author.website} target="_blank" rel="noreferrer" className="btn btn-secondary px-3 py-1 text-sm inline-flex gap-2 hover:bg-primary-alpha hover:border-primary transition-all">
+                                    <Globe size={14} /> Official Website
+                                </a>
+                            )}
 
-                    {author.website && (
-                        <a href={author.website} target="_blank" rel="noreferrer" className="btn btn-ghost inline-flex gap-2 mb-2 card px-3 py-1 text-sm border-light">
-                            <Globe size={14} /> Official Website
-                        </a>
-                    )}
-
-                    {author.social_links && Object.entries(author.social_links).length > 0 && (
-                        <div className="flex gap-2 mb-4">
-                            {Object.entries(author.social_links).map(([platform, url]) => (
-                                <a key={platform} href={url as string} target="_blank" rel="noreferrer" className="btn btn-ghost card px-3 py-1 text-sm border-light capitalize inline-flex gap-2">
+                            {author.social_links && Object.entries(author.social_links).map(([platform, url]) => (
+                                <a key={platform} href={url as string} target="_blank" rel="noreferrer" className="btn btn-secondary px-3 py-1 text-sm capitalize inline-flex gap-2 hover:bg-primary-alpha hover:border-primary transition-all">
                                     <LinkIcon size={14} /> {platform}
                                 </a>
                             ))}
                         </div>
-                    )}
+                    </div>
 
                     {author.biography && (
-                        <div className="biography mt-4">
+                        <div className="biography">
                             <h3 className="text-sm font-bold uppercase text-muted mb-2">{t('detail.biography')}</h3>
-                            <p className="text-secondary leading-relaxed">{author.biography}</p>
+                            <p className="text-secondary leading-relaxed max-w-3xl">{author.biography}</p>
                         </div>
                     )}
                 </div>
             </div>
+
 
             <div className="author-works">
                 <h2 className="text-2xl font-bold mb-6 border-bottom pb-4">Published Works ({author.works?.length || 0})</h2>

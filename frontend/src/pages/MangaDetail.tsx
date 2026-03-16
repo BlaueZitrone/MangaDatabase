@@ -1,19 +1,21 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchManga, incrementMangaProgress } from '../api/client';
+import { fetchManga, incrementMangaProgress, deleteManga } from '../api/client';
 import type { Manga } from '../types/manga';
-import { RadarChart } from '../components/RadarChart';
-import { ArrowLeft, Edit, ExternalLink, BookOpen } from 'lucide-react';
+
+import { ArrowLeft, Edit, ExternalLink, BookOpen, Trash2 } from 'lucide-react';
 import './MangaDetail.css';
 
 export function MangaDetail() {
     const { id } = useParams<{ id: string }>();
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
+    const navigate = useNavigate();
 
     const [manga, setManga] = useState<Manga | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const progressPercentage = manga?.latest_chapter && manga.latest_chapter > 0
         ? Math.min(100, Math.round(((manga.reading_progress || 0) / manga.latest_chapter) * 100))
@@ -58,6 +60,21 @@ export function MangaDetail() {
         }
     };
 
+    const handleDelete = async () => {
+        if (!manga) return;
+        if (!window.confirm(t('common.confirm_delete', 'Are you sure you want to delete this manga?'))) return;
+
+        try {
+            setDeleting(true);
+            await deleteManga(manga.id);
+            navigate('/');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to delete manga');
+        } finally {
+            setDeleting(false);
+        }
+    };
+
     if (loading) {
         return <div className="p-12 text-center text-muted">{t('common.loading')}</div>;
     }
@@ -75,11 +92,21 @@ export function MangaDetail() {
         <div className="manga-detail animate-fade-in">
             <div className="detail-header mb-6 flex justify-between items-center">
                 <Link to="/" className="btn btn-ghost">
-                    <ArrowLeft size={18} /> Back
+                    <ArrowLeft size={18} /> {t('common.back')}
                 </Link>
-                <Link to={`/manga/edit/${manga.id}`} className="btn btn-primary">
-                    <Edit size={16} /> Edit Manga
-                </Link>
+                <div className="flex gap-2">
+                    <button
+                        onClick={handleDelete}
+                        className="btn btn-danger"
+                        disabled={deleting}
+                        title={t('common.delete', 'Delete')}
+                    >
+                        <Trash2 size={16} /> {deleting ? t('common.loading') : (t('common.delete') || 'Delete')}
+                    </button>
+                    <Link to={`/manga/edit/${manga.id}`} className="btn btn-primary">
+                        <Edit size={16} /> {t('form.edit_manga')}
+                    </Link>
+                </div>
             </div>
 
             <div className="detail-content">
@@ -95,12 +122,7 @@ export function MangaDetail() {
                         </div>
                     </div>
 
-                    {manga.rating && (
-                        <div className="card p-4 mt-6">
-                            <h3 className="text-sm font-bold text-muted mb-4 text-center">{t('detail.rating_profile', 'RATING PROFILE')}</h3>
-                            <RadarChart rating={manga.rating} />
-                        </div>
-                    )}
+
                 </div>
 
                 <div className="detail-main">
@@ -175,17 +197,12 @@ export function MangaDetail() {
                         </div>
                     </div>
 
-                    {(manga.preset_tags?.length > 0 || manga.custom_tags?.length > 0) && (
+                    {manga.tags?.length > 0 && (
                         <div className="tags-section mb-8">
                             <h3 className="section-title">{t('detail.tags_label')}</h3>
                             <div className="tags-list">
-                                {manga.preset_tags?.map(tObj => (
-                                    <span key={`p-${tObj.id}`} className="tag preset-tag">
-                                        {i18n.language.startsWith('zh') ? tObj.display_name_zh : tObj.display_name_en}
-                                    </span>
-                                ))}
-                                {manga.custom_tags?.map(tObj => (
-                                    <span key={`c-${tObj.id}`} className="tag custom-tag">{tObj.name}</span>
+                                {manga.tags?.map(tObj => (
+                                    <span key={tObj.id} className="tag custom-tag">{tObj.name}</span>
                                 ))}
                             </div>
                         </div>

@@ -1,28 +1,33 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchManga, createManga, updateManga, fetchPresetTags, searchAuthors, uploadCover, uploadCoverFromUrl, createAuthor } from '../api/client';
-import type { Manga, PresetTag } from '../types/manga';
+import { fetchManga, createManga, updateManga, searchAuthors, uploadCover, uploadCoverFromUrl, createAuthor, fetchCustomTags } from '../api/client';
+import type { Manga, CustomTag } from '../types/manga';
 import { BookPlus, Save, ArrowLeft, Plus, X } from 'lucide-react';
 import { LanguageSelect } from '../components/LanguageSelect';
+import { PlatformInput } from '../components/PlatformInput';
 import './MangaForm.css';
-
-interface PresetCategory {
-    id: number;
-    name: string;
-    tags: PresetTag[];
-}
 
 export function MangaForm() {
     const { id } = useParams<{ id: string }>();
     const isEdit = !!id;
     const navigate = useNavigate();
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
 
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [coverUrl, setCoverUrl] = useState('');
+
+    // Helper to format Date for datetime-local input (YYYY-MM-DDTHH:mm in local time)
+    const toLocalISO = (date: Date | string | undefined | null) => {
+        if (!date) return '';
+        const d = new Date(date);
+        if (isNaN(d.getTime())) return '';
+        const pad = (n: number) => n.toString().padStart(2, '0');
+        // We use local values to ensure the input shows what the user expects in their timezone
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
 
     const [formData, setFormData] = useState<Partial<Manga>>({
         original_language: 'ja',
@@ -30,43 +35,55 @@ export function MangaForm() {
         serialization_status: 'ongoing',
         titles: [{ manga_id: 0, id: 0, language_code: 'ja', title: '' }],
         authors: [],
-        preset_tags: [],
-        custom_tags: [],
+        tags: [],
         external_links: [],
-        rating: {
-            id: 0, manga_id: 0, art_style: 0, story: 0, characters: 0,
-            world_building: 0, emotional_impact: 0, overall_enjoyment: 0
-        }
     });
 
-    const [presetCategories, setPresetCategories] = useState<PresetCategory[]>([]);
     const [authorSearchText, setAuthorSearchText] = useState('');
+    const [searchingAuthors, setSearchingAuthors] = useState(false);
     const [customTagInput, setCustomTagInput] = useState('');
     const [authorResults, setAuthorResults] = useState<{ id: number, name: string }[]>([]);
+    const [tagLibrary, setTagLibrary] = useState<CustomTag[]>([]);
+    const [tagSuggestions, setTagSuggestions] = useState<CustomTag[]>([]);
 
     useEffect(() => {
-        // Load static data
-        fetchPresetTags().then(res => setPresetCategories(res as PresetCategory[] || [])).catch(console.error);
-
         if (isEdit) {
             setLoading(true);
             fetchManga(id)
-                .then(data => setFormData(data))
+                .then(data => {
+                    // Pre-format UTC date from backend to local ISO for the input
+                    if (data.created_at) {
+                        data.created_at = toLocalISO(data.created_at);
+                    }
+                    setFormData(data);
+                })
                 .catch(err => setError(err.message))
                 .finally(() => setLoading(false));
         }
+        
+        // Fetch tag library
+        fetchCustomTags().then(setTagLibrary).catch(console.error);
     }, [id, isEdit]);
 
     // Author debounced search
     useEffect(() => {
-        if (authorSearchText.length < 2) {
+        if (!authorSearchText.trim()) {
             setAuthorResults([]);
             return;
         }
         const timer = setTimeout(() => {
+            setSearchingAuthors(true);
             searchAuthors(authorSearchText)
-                .then(res => setAuthorResults(res as { id: number, name: string }[]))
-                .catch(() => setAuthorResults([]));
+                .then(res => {
+                    const results = (res as { id: number, name: string }[] | null) || [];
+                    console.log('Author Search Results:', results);
+                    setAuthorResults(results);
+                })
+                .catch(err => {
+                    console.error('Author Search Error:', err);
+                    setAuthorResults([]);
+                })
+                .finally(() => setSearchingAuthors(false));
         }, 300);
         return () => clearTimeout(timer);
     }, [authorSearchText]);
@@ -89,6 +106,49 @@ export function MangaForm() {
             ...prev,
             titles: [...(prev.titles || []), { id: 0, manga_id: 0, language_code: '', title: '' }]
         }));
+    };
+
+    const handleAuthorKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+
+        const query = authorSearchText.trim();
+        if (!query) return;
+
+        // Check if already in current selection
+        if (formData.authors?.some(a => a.name.toLowerCase() === query.toLowerCase())) {
+            setAuthorSearchText('');
+            setAuthorResults([]);
+            return;
+        }
+
+        // Check for exact match in results
+        const exactMatch = authorResults.find(a => a.name.toLowerCase() === query.toLowerCase());
+        if (exactMatch) {
+            setFormData(prev => ({
+                ...prev,
+                authors: [...(prev.authors || []), { id: exactMatch.id, name: exactMatch.name, role: 'Author' }]
+            }));
+            setAuthorSearchText('');
+            setAuthorResults([]);
+            return;
+        }
+
+        // Auto-create new author
+        try {
+            setSaving(true);
+            const newAuthor = await createAuthor({ name: query }) as { id: number, name: string };
+            setFormData(prev => ({
+                ...prev,
+                authors: [...(prev.authors || []), { id: newAuthor.id, name: newAuthor.name, role: 'Author' }]
+            }));
+            setAuthorSearchText('');
+            setAuthorResults([]);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to auto-create author');
+        } finally {
+            setSaving(false);
+        }
     };
 
     const updateTitle = (index: number, field: string, value: string) => {
@@ -128,28 +188,31 @@ export function MangaForm() {
         }));
     };
 
-    const handleAddCustomTag = (e: React.KeyboardEvent<HTMLInputElement> | React.MouseEvent<HTMLButtonElement>) => {
-        if ('key' in e && e.key !== 'Enter') return;
-        e.preventDefault();
+    const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement> | React.MouseEvent<HTMLButtonElement> | string) => {
+        if (typeof e !== 'string') {
+            if ('key' in e && e.key !== 'Enter') return;
+            e.preventDefault();
+        }
 
-        const tag = customTagInput.trim();
-        if (!tag) return;
+        const tagName = (typeof e === 'string' ? e : customTagInput).trim();
+        if (!tagName) return;
 
         // check if exists
-        const exists = formData.custom_tags?.some(t => t.name.toLowerCase() === tag.toLowerCase());
+        const exists = formData.tags?.some(t => t.name.toLowerCase() === tagName.toLowerCase());
         if (!exists) {
             setFormData(prev => ({
                 ...prev,
-                custom_tags: [...(prev.custom_tags || []), { id: Date.now(), name: tag, created_at: '' }]
+                tags: [...(prev.tags || []), { id: Date.now(), name: tagName, created_at: '' }]
             }));
         }
         setCustomTagInput('');
+        setTagSuggestions([]);
     };
 
-    const handleRemoveCustomTag = (tagToRemove: string) => {
+    const handleRemoveTag = (tagToRemove: string) => {
         setFormData(prev => ({
             ...prev,
-            custom_tags: (prev.custom_tags || []).filter(t => t.name !== tagToRemove)
+            tags: (prev.tags || []).filter(t => t.name !== tagToRemove)
         }));
     };
 
@@ -164,14 +227,16 @@ export function MangaForm() {
                 ...formData,
                 titles: formData.titles?.filter(t => t.title.trim() !== '') || [],
                 author_ids: formData.authors?.map(a => ({ author_id: a.id, role: a.role || 'Author' })) || [],
-                preset_tag_ids: formData.preset_tags?.map(t => t.id) || [],
-                custom_tag_names: formData.custom_tags?.map(t => t.name) || [],
+                tag_names: formData.tags?.map(t => t.name) || [],
                 external_links: formData.external_links?.filter(l => l.url.trim() !== '') || []
             };
 
-            // Parse created_at if edited
+            // Parse created_at if edited - convert back to UTC ISO for storage
             if (formData.created_at) {
-                payload.created_at = new Date(formData.created_at).toISOString();
+                const dateObj = new Date(formData.created_at);
+                if (!isNaN(dateObj.getTime())) {
+                    payload.created_at = dateObj.toISOString();
+                }
             }
 
             console.log("Submitting Payload:", payload);
@@ -252,7 +317,7 @@ export function MangaForm() {
                             <input
                                 type="datetime-local"
                                 name="created_at"
-                                value={formData.created_at ? new Date(formData.created_at).toISOString().slice(0, 16) : ''}
+                                value={formData.created_at || ''}
                                 onChange={(e) => setFormData(p => ({ ...p, created_at: e.target.value }))}
                                 className="input"
                             />
@@ -359,23 +424,32 @@ export function MangaForm() {
                 )}
 
                 {/* Authors Section */}
-                <section className="form-section card">
+                <section className="form-section card overflow-visible">
                     <h2 className="section-header">{t('form.authors')}</h2>
                     <div className="flex gap-4 items-start">
-                        <div className="flex-col gap-2 relative flex-1">
-                            <input
-                                type="text"
-                                className="input"
-                                placeholder={t('form.search_authors')}
-                                value={authorSearchText}
-                                onChange={e => setAuthorSearchText(e.target.value)}
-                            />
-                            {(authorResults.length > 0 || authorSearchText.length >= 2) && (
-                                <div className="autocomplete-results card">
-                                    {authorResults.map(a => (
+                        <div className="flex flex-col gap-2 relative flex-1">
+                            <div className="relative w-full">
+                                <input
+                                    type="text"
+                                    className="input w-full"
+                                    placeholder={t('form.search_authors')}
+                                    value={authorSearchText}
+                                    onChange={e => setAuthorSearchText(e.target.value)}
+                                    onKeyDown={handleAuthorKeyDown}
+                                    autoComplete="off"
+                                />
+                                {authorSearchText.length > 0 && (
+                                    <div className="autocomplete-results card shadow-2xl">
+                                    {searchingAuthors && (
+                                        <div className="p-3 text-muted text-xs italic flex items-center gap-2">
+                                            <div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                                            {t('common.searching', 'Searching...')}
+                                        </div>
+                                    )}
+                                    {!searchingAuthors && authorResults.map(a => (
                                         <div
                                             key={a.id}
-                                            className="autocomplete-item p-2 hover:bg-card cursor-pointer border-bottom border-light"
+                                            className="autocomplete-item"
                                             onClick={() => {
                                                 setFormData(prev => ({
                                                     ...prev,
@@ -388,9 +462,9 @@ export function MangaForm() {
                                             {a.name}
                                         </div>
                                     ))}
-                                    {authorSearchText.length >= 2 && !authorResults.some(a => a.name.toLowerCase() === authorSearchText.toLowerCase()) && (
+                                    {!searchingAuthors && authorSearchText.length >= 2 && !authorResults.some(a => a.name.toLowerCase() === authorSearchText.toLowerCase()) && (
                                         <div
-                                            className="autocomplete-item p-2 hover:bg-primary/10 text-primary cursor-pointer font-medium"
+                                            className="autocomplete-item create-new"
                                             onClick={async () => {
                                                 try {
                                                     setSaving(true);
@@ -415,20 +489,32 @@ export function MangaForm() {
                                 </div>
                             )}
                         </div>
+                    </div>
 
-                        <div className="flex flex-wrap gap-2 flex-1 items-center min-h-[40px] p-2 border border-light rounded">
-                            {formData.authors?.map(a => (
-                                <span key={a.id} className="badge bg-primary text-white p-1 rounded flex items-center gap-1">
-                                    {a.name}
-                                    <button type="button" onClick={() => setFormData(prev => ({
-                                        ...prev,
-                                        authors: prev.authors?.filter(x => x.id !== a.id)
-                                    }))} className="text-white hover:text-danger">
-                                        <X size={12} />
-                                    </button>
-                                </span>
-                            ))}
-                            {(!formData.authors || formData.authors.length === 0) && <span className="text-muted text-sm">{t('form.no_authors_selected')}</span>}
+                        <div className="flex flex-col gap-2 flex-1">
+                            <div className="flex flex-wrap gap-2 items-center min-h-[44px] p-2 border border-light rounded bg-card/30">
+                                {formData.authors?.map(a => (
+                                    <span key={a.id} className="badge bg-primary text-white px-2 py-1 rounded-full flex items-center gap-1 text-xs font-bold animate-scale-in">
+                                        {a.name}
+                                        <button type="button" onClick={() => setFormData(prev => ({
+                                            ...prev,
+                                            authors: prev.authors?.filter(x => x.id !== a.id)
+                                        }))} className="text-white hover:text-white/100 transition-opacity" style={{ opacity: 0.8 }}>
+                                            <X size={12} />
+                                        </button>
+                                    </span>
+                                ))}
+                                {(!formData.authors || formData.authors.length === 0) && <span className="text-muted text-sm px-2">{t('form.no_authors_selected')}</span>}
+                            </div>
+                            {formData.authors && formData.authors.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setFormData(p => ({ ...p, authors: [] }))}
+                                    className="text-xs text-danger hover:underline w-fit"
+                                >
+                                    {t('form.clear_all', 'Clear All')}
+                                </button>
+                            )}
                         </div>
                     </div>
                 </section>
@@ -436,77 +522,82 @@ export function MangaForm() {
                 {/* Tags Section */}
                 <section className="form-section card">
                     <h2 className="section-header">{t('form.tags')}</h2>
-                    <div className="tags-grid">
-                        {presetCategories.map(cat => (
-                            <div key={cat.id} className="mb-4">
-                                <h3 className="text-sm font-bold text-muted mb-2 uppercase">{t(`category.${cat.name}`)}</h3>
-                                <div className="flex flex-wrap gap-2">
-                                    {cat.tags?.map(tag => {
-                                        const isSelected = formData.preset_tags?.some(pt => pt.id === tag.id);
-                                        return (
-                                            <label key={tag.id} className={`tag-label ${isSelected ? 'selected' : ''}`}>
-                                                <input
-                                                    type="checkbox"
-                                                    className="hidden"
-                                                    checked={isSelected}
-                                                    onChange={(e) => {
-                                                        setFormData(prev => {
-                                                            const curr = prev.preset_tags || [];
-                                                            return {
-                                                                ...prev,
-                                                                preset_tags: e.target.checked
-                                                                    ? [...curr, tag]
-                                                                    : curr.filter(t => t.id !== tag.id)
-                                                            };
-                                                        });
-                                                    }}
-                                                />
-                                                {i18n.language.startsWith('zh') ? tag.display_name_zh : tag.display_name_en}
-                                            </label>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-6 border-t border-light pt-4">
-                        <h3 className="text-sm font-bold text-muted mb-2 uppercase">{t('form.custom_tags', 'Custom Tags')}</h3>
-                        <div className="flex gap-2 max-w-sm mb-3">
+                    <div className="flex gap-2 max-w-lg mb-4 relative">
+                        <div className="flex-1 relative">
                             <input
                                 type="text"
-                                className="input flex-1"
-                                placeholder={t('form.add_custom_tag_placeholder', 'Add a tag and press Enter')}
+                                className="input w-full"
+                                placeholder={t('form.search_tags_placeholder', 'Type a tag and press Enter...')}
                                 value={customTagInput}
-                                onChange={(e) => setCustomTagInput(e.target.value)}
-                                onKeyDown={handleAddCustomTag}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    setCustomTagInput(val);
+                                    if (val.trim()) {
+                                        const filtered = tagLibrary.filter(t => 
+                                            t.name.toLowerCase().includes(val.toLowerCase()) && 
+                                            !formData.tags?.some(existing => existing.name.toLowerCase() === t.name.toLowerCase())
+                                        );
+                                        setTagSuggestions(filtered);
+                                    } else {
+                                        setTagSuggestions([]);
+                                    }
+                                }}
+                                onKeyDown={handleAddTag}
                             />
-                            <button type="button" onClick={handleAddCustomTag} className="btn btn-secondary text-sm">
-                                <Plus size={16} />
-                            </button>
+                            {tagSuggestions.length > 0 && (
+                                <div className="autocomplete-results card">
+                                    {tagSuggestions.map(tag => (
+                                        <div 
+                                            key={tag.id} 
+                                            className="autocomplete-item"
+                                            onClick={() => handleAddTag(tag.name)}
+                                        >
+                                            {tag.name}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            {formData.custom_tags?.map(t => (
-                                <span key={t.id} className="badge bg-panel text-primary border border-primary/20 p-1.5 rounded-full flex items-center gap-1.5">
-                                    <span className="text-xs px-1">{t.name}</span>
+                        <button type="button" onClick={() => handleAddTag(customTagInput)} className="btn btn-primary px-4">
+                            <Plus size={18} />
+                        </button>
+                    </div>
+                    
+                    <div className="tags-container-flexible">
+                        <div className="flex flex-wrap gap-2 mb-2">
+                            {formData.tags?.map(tag => (
+                                <span key={tag.id} className="badge-pill-large">
+                                    <span className="tag-text">{tag.name}</span>
                                     <button
                                         type="button"
-                                        onClick={() => handleRemoveCustomTag(t.name)}
-                                        className="text-muted hover:text-danger rounded-full bg-white/50 p-0.5"
+                                        className="tag-remove-btn"
+                                        onClick={() => handleRemoveTag(tag.name)}
+                                        title={t('common.remove')}
                                     >
-                                        <X size={12} />
+                                        <X size={14} />
                                     </button>
                                 </span>
                             ))}
-                            {(!formData.custom_tags || formData.custom_tags.length === 0) && (
-                                <span className="text-muted text-sm">{t('form.no_custom_tags', 'No custom tags added.')}</span>
+                            {(!formData.tags || formData.tags.length === 0) && (
+                                <div className="text-muted text-sm italic py-4 w-full text-center">
+                                    {t('form.no_tags_yet', 'No tags added yet')}
+                                </div>
                             )}
                         </div>
+                        {formData.tags && formData.tags.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setFormData(p => ({ ...p, tags: [] }))}
+                                className="text-xs text-danger hover:underline"
+                            >
+                                {t('form.clear_all', 'Clear All')}
+                            </button>
+                        )}
                     </div>
                 </section>
 
                 {/* External Links Section */}
-                <section className="form-section card">
+                <section className="form-section card overflow-visible">
                     <div className="flex justify-between items-center mb-4 border-bottom pb-4">
                         <h2 className="text-lg font-bold">{t('form.external_links', 'External Links')}</h2>
                         <button type="button" onClick={addExternalLink} className="btn btn-ghost text-sm">
@@ -518,12 +609,12 @@ export function MangaForm() {
                         {formData.external_links?.map((link, i) => (
                             <div key={i} className="flex gap-3 items-center mb-2">
                                 <div className="w-1/3">
-                                    <input
-                                        type="text"
+                                    <PlatformInput
                                         className="input w-full"
                                         placeholder="Label (e.g. Bangumi)"
                                         value={link.label}
-                                        onChange={(e) => updateExternalLink(i, 'label', e.target.value)}
+                                        sourceType="external"
+                                        onChange={(val) => updateExternalLink(i, 'label', val)}
                                     />
                                 </div>
                                 <input
@@ -544,33 +635,7 @@ export function MangaForm() {
                     </div>
                 </section>
 
-                {/* Ratings Section */}
-                <section className="form-section card">
-                    <h2 className="section-header">{t('form.ratings')}</h2>
-                    <div className="form-grid">
-                        {['art_style', 'story', 'characters', 'world_building', 'emotional_impact', 'overall_enjoyment'].map((dim) => (
-                            <div className="form-group flex justify-between items-center bg-panel p-2 rounded" key={dim}>
-                                <label className="m-0 text-sm font-bold flex-1">{t(`form.${dim}`)}</label>
-                                <input
-                                    type="number"
-                                    className="input w-20 text-center"
-                                    min="0" max="10" step="1"
-                                    value={formData.rating?.[dim as keyof typeof formData.rating] || 0}
-                                    onChange={(e) => {
-                                        const val = e.target.value === '' ? undefined : Number(e.target.value);
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            rating: {
-                                                ...(prev.rating || { id: 0, manga_id: 0, art_style: 0, story: 0, characters: 0, world_building: 0, emotional_impact: 0, overall_enjoyment: 0 }),
-                                                [dim]: val
-                                            }
-                                        }));
-                                    }}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </section>
+
 
                 {/* Personal Tracking */}
                 <section className="form-section card">
@@ -592,7 +657,7 @@ export function MangaForm() {
                 </section>
 
                 <div className="form-actions flex justify-end gap-3 mt-6">
-                    <button type="button" onClick={() => navigate(-1)} className="btn btn-ghost">{t('common.cancel')}</button>
+                    <button type="button" onClick={() => navigate(-1)} className="btn btn-secondary">{t('common.cancel')}</button>
                     <button type="submit" disabled={saving} className="btn btn-primary">
                         <Save size={18} /> {saving ? t('common.saving') : t('common.save')}
                     </button>

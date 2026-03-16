@@ -133,22 +133,31 @@
 }
 
 .tag {
-    padding: 4px 10px;
+    padding: 6px 14px;
     border-radius: var(--radius-full);
     font-size: var(--text-xs);
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    transition: all var(--transition-fast);
 }
 
 .preset-tag {
     background-color: var(--primary-alpha);
-    color: var(--primary-hover);
-    border: 1px solid var(--primary-alpha);
+    color: var(--primary);
+    border: 1px solid rgba(99, 102, 241, 0.2);
 }
 
 .custom-tag {
-    background-color: var(--bg-card);
-    color: var(--text-secondary);
-    border: 1px dashed var(--border-focus);
+    background-color: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    backdrop-filter: blur(4px);
+}
+
+.tag:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
 }
 
 .external-link {

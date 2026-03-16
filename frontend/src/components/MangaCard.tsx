@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+
 import { useTranslation } from 'react-i18next';
 import type { Manga } from '../types/manga';
 import './MangaCard.css';
@@ -11,7 +11,7 @@ interface MangaCardProps {
 export function MangaCard({ manga }: MangaCardProps) {
     const { t } = useTranslation();
     const authorName = manga.authors?.length > 0 ? manga.authors[0].name : '';
-    const score = manga.rating?.overall_enjoyment;
+
 
     return (
         <Link to={`/manga/${manga.id}`} className="manga-card card">
@@ -29,12 +29,7 @@ export function MangaCard({ manga }: MangaCardProps) {
                     </div>
                 )}
 
-                {score && (
-                    <div className="card-score badge">
-                        <Star size={12} fill="currentColor" />
-                        <span>{score}</span>
-                    </div>
-                )}
+
 
                 <div className={`card-status badge status-${manga.serialization_status}`}>
                     {t(`status.${manga.serialization_status}`) || manga.serialization_status}

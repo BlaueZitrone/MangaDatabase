@@ -3,19 +3,6 @@
     margin: 0 auto;
 }
 
-.author-avatar {
-    width: 200px;
-    height: 200px;
-    border-radius: var(--radius-full);
-    overflow: hidden;
-    background-color: var(--bg-card);
-}
-
-.author-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
 
 .shrink-0 {
     flex-shrink: 0;
@@ -26,11 +13,11 @@
 }
 
 @media (max-width: 768px) {
-    .md\:flex-row {
+    .author-header .flex.justify-between {
         flex-direction: column;
-        align-items: center;
-        text-align: center;
+        gap: 1.5rem;
     }
+
 
     .meta-grid {
         justify-content: center;

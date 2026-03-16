@@ -1,13 +1,17 @@
-import type { MangaListResponse, Manga } from '../types/manga';
+import type { MangaListResponse, Manga, CustomTag } from '../types/manga';
 
 const API_BASE = '/api';
 
-export async function fetchMangaList(params?: Record<string, string | number>): Promise<MangaListResponse> {
+export async function fetchMangaList(params?: Record<string, string | number | string[] | number[] | undefined | null>): Promise<MangaListResponse> {
     const url = new URL(`${API_BASE}/manga`, window.location.origin);
     if (params) {
         Object.entries(params).forEach(([key, value]) => {
-            if (value !== undefined && value !== '') {
-                url.searchParams.append(key, String(value));
+            if (value !== undefined && value !== '' && value !== null) {
+                if (Array.isArray(value)) {
+                    value.forEach(v => url.searchParams.append(key, String(v)));
+                } else {
+                    url.searchParams.append(key, String(value));
+                }
             }
         });
     }
@@ -58,11 +62,7 @@ export async function incrementMangaProgress(id: number | string, field: 'read' 
     return res.json();
 }
 
-export async function fetchPresetTags(): Promise<unknown> {
-    const res = await fetch(`${API_BASE}/tags/presets`);
-    if (!res.ok) throw new Error('Failed to fetch tags');
-    return res.json();
-}
+
 
 export async function searchAuthors(q: string): Promise<unknown[]> {
     const res = await fetch(`${API_BASE}/authors/search?q=${encodeURIComponent(q)}`);
@@ -70,9 +70,23 @@ export async function searchAuthors(q: string): Promise<unknown[]> {
     return res.json();
 }
 
+export async function fetchCustomTags(): Promise<CustomTag[]> {
+    const res = await fetch(`${API_BASE}/tags/custom`);
+    if (!res.ok) throw new Error('Failed to fetch tags');
+    return res.json();
+}
+
 export async function fetchLanguages(): Promise<string[]> {
     const res = await fetch(`${API_BASE}/languages`);
     if (!res.ok) throw new Error('Failed to fetch languages');
+    return res.json();
+}
+
+export async function fetchPlatformNames(type?: 'social' | 'external' | 'all'): Promise<string[]> {
+    const url = new URL(`${API_BASE}/platform-names`, window.location.origin);
+    if (type) url.searchParams.append('type', type);
+    const res = await fetch(url.toString());
+    if (!res.ok) throw new Error('Failed to fetch platform names');
     return res.json();
 }
 
@@ -133,3 +147,19 @@ export async function updateAuthor(id: number | string, data: Record<string, unk
     if (!res.ok) throw new Error('Failed to update author');
     return res.json();
 }
+
+export async function deleteManga(id: number | string): Promise<void> {
+    const res = await fetch(`${API_BASE}/manga/${id}`, {
+        method: 'DELETE',
+    });
+    if (!res.ok) throw new Error('Failed to delete manga');
+}
+
+export async function deleteAuthor(id: number | string): Promise<void> {
+    const res = await fetch(`${API_BASE}/authors/${id}`, {
+        method: 'DELETE',
+    });
+    if (!res.ok) throw new Error('Failed to delete author');
+}
+
+

@@ -1,5 +1,6 @@
 import { Menu, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useSearch } from '../contexts/SearchContext';
 import './TopNav.css';
 
 interface TopNavProps {
@@ -8,6 +9,7 @@ interface TopNavProps {
 
 export function TopNav({ toggleSidebar }: TopNavProps) {
     const { t, i18n } = useTranslation();
+    const { search, setSearch } = useSearch();
 
     const toggleLang = () => {
         i18n.changeLanguage(i18n.language === 'zh' ? 'en' : 'zh');
@@ -26,6 +28,8 @@ export function TopNav({ toggleSidebar }: TopNavProps) {
                         type="text"
                         placeholder={t('common.search')}
                         className="search-input"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
                     />
                 </div>
             </div>
