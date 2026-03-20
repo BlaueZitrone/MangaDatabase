@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { fetchAuthor, deleteAuthor } from '../api/client';
 import type { Author } from '../types/author';
 import { MangaCard } from '../components/MangaCard';
+import { getLanguageLabel } from '../utils/languages';
 import { ArrowLeft, Globe, Link as LinkIcon, Trash2, Cake, Skull } from 'lucide-react';
 import './AuthorDetail.css';
 
@@ -94,7 +95,7 @@ export function AuthorDetail() {
                                     <div className="flex gap-2 flex-wrap">
                                         {author.names.map(n => (
                                             <span key={n.id} className="badge bg-light text-secondary text-xs px-2 py-1 rounded border border-light">
-                                                <span className="opacity-50 mr-1">{n.language_code.toUpperCase()}</span>{n.name}
+                                                <span className="opacity-70 mr-1">{getLanguageLabel(n.language_code)}</span>{n.name}
                                             </span>
                                         ))}
                                     </div>

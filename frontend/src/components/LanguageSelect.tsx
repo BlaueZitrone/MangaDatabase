@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, forwardRef } from 'react';
 import { fetchLanguages } from '../api/client';
+import { getLanguageLabel } from '../utils/languages';
 
 interface LanguageSelectProps {
     value: string;
@@ -28,6 +29,7 @@ export const LanguageSelect = forwardRef<HTMLInputElement, LanguageSelectProps>(
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    const displayValue = isOpen ? value : getLanguageLabel(value);
     const filteredLangs = allLangs.filter(l => l.toLowerCase().includes(value.toLowerCase()));
 
     return (
@@ -35,9 +37,10 @@ export const LanguageSelect = forwardRef<HTMLInputElement, LanguageSelectProps>(
             <input
                 ref={ref}
                 type="text"
-                value={value}
+                value={displayValue}
                 onChange={(e) => {
-                    onChange(e.target.value);
+                    const newVal = e.target.value;
+                    onChange(newVal);
                     setIsOpen(true);
                 }}
                 onFocus={() => setIsOpen(true)}
@@ -57,7 +60,7 @@ export const LanguageSelect = forwardRef<HTMLInputElement, LanguageSelectProps>(
                                 setIsOpen(false);
                             }}
                         >
-                            {l}
+                            <span className="font-bold">{getLanguageLabel(l)}</span> <span className="text-xs opacity-50 ml-1">({l})</span>
                         </div>
                     ))}
                 </div>

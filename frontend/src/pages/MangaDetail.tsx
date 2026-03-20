@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { fetchManga, incrementMangaProgress, deleteManga } from '../api/client';
 import type { Manga } from '../types/manga';
+import { getLanguageLabel } from '../utils/languages';
 
 import { ArrowLeft, Edit, ExternalLink, BookOpen, Trash2 } from 'lucide-react';
 import './MangaDetail.css';
@@ -130,7 +131,7 @@ export function MangaDetail() {
 
                     <div className="original-titles text-muted mb-6 flex gap-3 text-sm">
                         {manga.titles.map(t => (
-                            <span key={t.id} className="lang-tag">[{t.language_code.toUpperCase()}] {t.title}</span>
+                            <span key={t.id} className="lang-tag">[{getLanguageLabel(t.language_code)}] {t.title}</span>
                         ))}
                         {manga.publication_year && <span>• {manga.publication_year}</span>}
                     </div>

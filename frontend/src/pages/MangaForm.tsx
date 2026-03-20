@@ -6,6 +6,7 @@ import type { Manga, CustomTag } from '../types/manga';
 import { BookPlus, Save, ArrowLeft, Plus, X } from 'lucide-react';
 import { LanguageSelect } from '../components/LanguageSelect';
 import { PlatformInput } from '../components/PlatformInput';
+import { getLanguageLabel } from '../utils/languages';
 import './MangaForm.css';
 
 export function MangaForm() {
@@ -340,7 +341,7 @@ export function MangaForm() {
                                 <div className="w-32">
                                     <LanguageSelect
                                         className="input w-full"
-                                        placeholder="Lang (zh)"
+                                        placeholder={`语言 (${getLanguageLabel(formData.display_language || 'zh')})`}
                                         value={title.language_code}
                                         onChange={(val) => updateTitle(i, 'language_code', val)}
                                     />
