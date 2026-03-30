@@ -471,6 +471,9 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		if err := db.loadMangaTags(&m); err != nil {
 			return nil, err
 		}
+		if err := db.loadMangaExternalLinks(&m); err != nil {
+			return nil, err
+		}
 		computeDisplayFields(&m)
 
 		mangaList = append(mangaList, m)

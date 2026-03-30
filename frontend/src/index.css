@@ -440,3 +440,32 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     height: 100%;
     object-fit: cover;
 }
+
+/* Quick-link buttons (shared by MangaCard and AuthorCard) */
+.quick-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.quick-link-btn.active:hover {
+    background-color: var(--primary);
+    color: white;
+    transform: scale(1.15);
+}
+
+.quick-link-btn.disabled {
+    color: var(--text-muted);
+    cursor: default;
+    pointer-events: none;
+}
