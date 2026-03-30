@@ -20,6 +20,16 @@ export function MangaForm() {
     const [error, setError] = useState<string | null>(null);
     const [coverUrl, setCoverUrl] = useState('');
 
+    // Pending cover uploads - staged locally, uploaded on Save
+    interface PendingCover {
+        type: 'file' | 'url';
+        languageCode: string;
+        file?: File;
+        url?: string;
+        previewUrl: string;
+    }
+    const [pendingCovers, setPendingCovers] = useState<PendingCover[]>([]);
+
     // Helper to format Date for datetime-local input (YYYY-MM-DDTHH:mm in local time)
     const toLocalISO = (date: Date | string | undefined | null) => {
         if (!date) return '';
@@ -254,7 +264,27 @@ export function MangaForm() {
             } else {
                 result = await createManga(payload);
             }
-            navigate(`/manga/${result.id}`);
+
+            // Upload any pending covers now that the manga is saved
+            const targetId = result.id;
+            for (const cover of pendingCovers) {
+                try {
+                    if (cover.type === 'file' && cover.file) {
+                        await uploadCover(targetId, cover.languageCode, cover.file);
+                    } else if (cover.type === 'url' && cover.url) {
+                        await uploadCoverFromUrl(targetId, cover.languageCode, cover.url);
+                    }
+                } catch (coverErr) {
+                    console.error('Failed to upload pending cover:', coverErr);
+                }
+            }
+            // Clean up preview URLs
+            pendingCovers.forEach(c => {
+                if (c.type === 'file' && c.previewUrl) URL.revokeObjectURL(c.previewUrl);
+            });
+            setPendingCovers([]);
+
+            navigate(`/manga/${targetId}`);
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : t('form.save_failed'));
         } finally {
@@ -372,20 +402,17 @@ export function MangaForm() {
                                     type="file"
                                     accept="image/*"
                                     className="input flex-1"
-                                    onChange={async (e) => {
+                                    onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
-                                            try {
-                                                setSaving(true);
-                                                await uploadCover(id, formData.original_language || 'ja', e.target.files[0]);
-                                                // reload
-                                                const data = await fetchManga(id);
-                                                setFormData(data);
-                                            } catch (err: unknown) {
-                                                setError(err instanceof Error ? err.message : t('form.upload_failed'));
-                                            } finally {
-                                                setSaving(false);
-                                                e.target.value = ''; // reset
-                                            }
+                                            const file = e.target.files[0];
+                                            const previewUrl = URL.createObjectURL(file);
+                                            setPendingCovers(prev => [...prev, {
+                                                type: 'file',
+                                                languageCode: formData.original_language || 'ja',
+                                                file,
+                                                previewUrl,
+                                            }]);
+                                            e.target.value = ''; // reset input
                                         }
                                     }}
                                 />
@@ -403,23 +430,50 @@ export function MangaForm() {
                                     type="button"
                                     className="btn btn-primary shrink-0 whitespace-nowrap"
                                     disabled={!coverUrl || saving}
-                                    onClick={async () => {
-                                        try {
-                                            setSaving(true);
-                                            await uploadCoverFromUrl(id, formData.original_language || 'ja', coverUrl);
-                                            const data = await fetchManga(id);
-                                            setFormData(data);
-                                            setCoverUrl('');
-                                        } catch (err: unknown) {
-                                            setError(err instanceof Error ? err.message : 'URL Download Failed');
-                                        } finally {
-                                            setSaving(false);
-                                        }
+                                    onClick={() => {
+                                        setPendingCovers(prev => [...prev, {
+                                            type: 'url',
+                                            languageCode: formData.original_language || 'ja',
+                                            url: coverUrl,
+                                            previewUrl: coverUrl,
+                                        }]);
+                                        setCoverUrl('');
                                     }}
                                 >
-                                    Fetch URL
+                                    暂存 URL
                                 </button>
                             </div>
+
+                            {/* Pending cover previews */}
+                            {pendingCovers.length > 0 && (
+                                <div className="mt-2">
+                                    <p className="text-xs text-warning font-bold mb-2">⏳ 待保存的封面 ({pendingCovers.length})</p>
+                                    <div className="flex gap-3 flex-wrap">
+                                        {pendingCovers.map((cover, idx) => (
+                                            <div key={idx} className="relative group">
+                                                <img
+                                                    src={cover.previewUrl}
+                                                    alt={`Pending cover ${idx + 1}`}
+                                                    className="w-20 h-28 object-cover rounded border border-warning/50"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="absolute -top-2 -right-2 w-5 h-5 bg-danger text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    onClick={() => {
+                                                        if (cover.type === 'file' && cover.previewUrl) URL.revokeObjectURL(cover.previewUrl);
+                                                        setPendingCovers(prev => prev.filter((_, i) => i !== idx));
+                                                    }}
+                                                >
+                                                    ✕
+                                                </button>
+                                                <span className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[9px] text-center py-0.5 rounded-b">
+                                                    {cover.languageCode} · {cover.type === 'file' ? '文件' : 'URL'}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </section>
                 )}
