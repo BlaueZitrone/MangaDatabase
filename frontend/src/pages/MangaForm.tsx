@@ -43,7 +43,6 @@ export function MangaForm() {
     const [formData, setFormData] = useState<Partial<Manga>>({
         original_language: 'ja',
         display_language: 'zh',
-        serialization_status: 'ongoing',
         titles: [{ manga_id: 0, id: 0, language_code: 'ja', title: '' }],
         authors: [],
         tags: [],
@@ -329,19 +328,6 @@ export function MangaForm() {
                                 onChange={(val) => setFormData(p => ({ ...p, display_language: val }))}
                                 className="input"
                             />
-                        </div>
-                        <div className="form-group">
-                            <label>{t('form.publication_year')}</label>
-                            <input type="number" name="publication_year" value={formData.publication_year || ''} onChange={handleChange} className="input" min="1950" max="2030" />
-                        </div>
-                        <div className="form-group">
-                            <label>{t('form.status')}</label>
-                            <select name="serialization_status" value={formData.serialization_status} onChange={handleChange} className="input">
-                                <option value="ongoing">{t('status.ongoing')}</option>
-                                <option value="completed">{t('status.completed')}</option>
-                                <option value="hiatus">{t('status.hiatus')}</option>
-                                <option value="cancelled">{t('status.cancelled')}</option>
-                            </select>
                         </div>
                         <div className="form-group">
                             <label>{t('form.added_date', 'Added Date')}</label>

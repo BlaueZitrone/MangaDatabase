@@ -52,7 +52,7 @@ export function MangaDetail() {
     };
 
     const handleIncrementChapter = async () => {
-        if (!manga || manga.serialization_status !== 'ongoing') return;
+        if (!manga) return;
         try {
             const updated = await incrementMangaProgress(manga.id, 'chapter');
             setManga(updated);
@@ -118,9 +118,6 @@ export function MangaDetail() {
                         ) : (
                             <div className="no-cover">No Cover</div>
                         )}
-                        <div className={`status-badge detail-status bg-${manga.serialization_status}`}>
-                            {manga.serialization_status}
-                        </div>
                     </div>
 
 
@@ -133,7 +130,6 @@ export function MangaDetail() {
                         {manga.titles.map(t => (
                             <span key={t.id} className="lang-tag">[{getLanguageLabel(t.language_code)}] {t.title}</span>
                         ))}
-                        {manga.publication_year && <span>• {manga.publication_year}</span>}
                     </div>
 
                     <div className="meta-grid mb-8">
@@ -164,9 +160,9 @@ export function MangaDetail() {
                                         <>
                                             <span className="text-muted">/</span>
                                             <span
-                                                className={`font-bold ${manga.serialization_status === 'ongoing' ? 'cursor-pointer hover:text-primary transition-colors' : ''}`}
+                                                className={`font-bold cursor-pointer hover:text-primary transition-colors`}
                                                 onClick={handleIncrementChapter}
-                                                title={manga.serialization_status === 'ongoing' ? "Click to +1 latest chapter" : ""}
+                                                title="Click to +1 latest chapter"
                                             >
                                                 {manga.latest_chapter}
                                             </span>
@@ -191,9 +187,6 @@ export function MangaDetail() {
                             <span className="meta-label">{t('detail.tracking_dates', 'Tracking Dates')}</span>
                             <div className="meta-value text-sm flex flex-col gap-1 text-muted">
                                 <div><span className="font-bold">Added:</span> {new Date(manga.created_at).toLocaleDateString()}</div>
-                                {manga.status_updated_at && (
-                                    <div><span className="font-bold">Last Read:</span> {new Date(manga.status_updated_at).toLocaleDateString()}</div>
-                                )}
                             </div>
                         </div>
                     </div>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { fetchMangaList } from '../api/client';
 import type { Manga } from '../types/manga';
 import { MangaCard } from '../components/MangaCard';
-import { Filter, X } from 'lucide-react';
+import { Filter, X, ArrowDownUp } from 'lucide-react';
 import { fetchCustomTags } from '../api/client';
 import type { CustomTag } from '../types/manga';
 import { useSearch } from '../contexts/SearchContext';
@@ -17,9 +17,8 @@ export function Home() {
 
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
-    // Filters state
-    const [statusFilter, setStatusFilter] = useState('');
     const [sortBy, setSortBy] = useState('created_at');
+    const [isReversed, setIsReversed] = useState(false);
     const { search, setSearch } = useSearch();
     const [allTags, setAllTags] = useState<CustomTag[]>([]);
     const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
@@ -41,7 +40,6 @@ export function Home() {
             if (pageNum === 1) setLoading(true);
             setError(null);
             const res = await fetchMangaList({
-                status: statusFilter,
                 sort_by: sortBy,
                 search: search,
                 tag_names: Array.from(selectedTags),
@@ -63,12 +61,13 @@ export function Home() {
 
     useEffect(() => {
         setPage(1);
+        setIsReversed(false);
         const timer = setTimeout(() => {
             loadManga(1);
         }, 300); // Simple debounce
         return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [statusFilter, sortBy, search, selectedTags]);
+    }, [sortBy, search, selectedTags]);
 
     const handleLoadMore = () => {
         const nextPage = page + 1;
@@ -84,26 +83,21 @@ export function Home() {
                 <div className="header-actions flex items-center gap-3">
                     <select
                         className="input sort-select"
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
-                        <option value="">{t('filter.all_statuses')}</option>
-                        <option value="ongoing">{t('status.ongoing')}</option>
-                        <option value="completed">{t('status.completed')}</option>
-                        <option value="hiatus">{t('status.hiatus')}</option>
-                    </select>
-
-                    <select
-                        className="input sort-select"
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value)}
                     >
                         <option value="created_at">{t('sort.created_at')}</option>
-                        <option value="status_updated_at">{t('sort.status_updated_at', 'Last Read Date')}</option>
                         <option value="updated_at">{t('sort.updated_at')}</option>
-                        <option value="publication_year">{t('sort.publication_year')}</option>
-
+                        <option value="reading_progress">{t('sort.reading_progress', 'Reading Progress')}</option>
                     </select>
+
+                    <button 
+                        className={`btn btn-ghost px-2 ${isReversed ? 'text-primary' : 'text-muted'}`} 
+                        onClick={() => setIsReversed(!isReversed)}
+                        title="Toggle Sort Order"
+                    >
+                        <ArrowDownUp size={18} />
+                    </button>
                 </div>
             </div>
 
@@ -138,13 +132,12 @@ export function Home() {
                             {(tag.usage_count ?? 0) > 0 && <span className="tag-count">{tag.usage_count}</span>}
                         </button>
                     ))}
-                    {(selectedTags.size > 0 || search || statusFilter) && (
+                    {(selectedTags.size > 0 || search) && (
                         <button
                             className="clear-filters-btn"
                             onClick={() => {
                                 setSelectedTags(new Set());
                                 setSearch('');
-                                setStatusFilter('');
                             }}
                         >
                             <X size={14} />
@@ -171,7 +164,7 @@ export function Home() {
             ) : (
                 <>
                     <div className="manga-grid">
-                        {data.map((manga) => (
+                        {(isReversed ? [...data].reverse() : data).map((manga) => (
                             <MangaCard key={manga.id} manga={manga} />
                         ))}
                     </div>

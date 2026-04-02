@@ -28,19 +28,12 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 		createdAt = req.CreatedAt.UTC()
 	}
 
-	// Insert manga base record
-	status := req.SerializationStatus
-	if status == "" {
-		status = "unknown"
-	}
-
 	result, err := tx.Exec(`
-		INSERT INTO manga (original_language, display_language, publication_year,
-			serialization_status, latest_chapter, status_updated_at,
-			reading_progress, personal_notes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
-		status, req.LatestChapter, req.StatusUpdatedAt,
+		INSERT INTO manga (original_language, display_language,
+			latest_chapter, reading_progress, personal_notes, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		req.OriginalLanguage, req.DisplayLanguage,
+		req.LatestChapter,
 		req.ReadingProgress, req.PersonalNotes, createdAt, now,
 	)
 	if err != nil {
@@ -125,14 +118,11 @@ func (db *DB) GetManga(id int64) (*models.Manga, error) {
 	manga := &models.Manga{}
 
 	err := db.QueryRow(`
-		SELECT id, original_language, display_language, publication_year,
-			serialization_status, latest_chapter, status_updated_at,
-			reading_progress, personal_notes, created_at, updated_at
+		SELECT id, original_language, display_language,
+			latest_chapter, reading_progress, personal_notes, created_at, updated_at
 		FROM manga WHERE id = ?`, id).Scan(
 		&manga.ID, &manga.OriginalLanguage, &manga.DisplayLanguage,
-		&manga.PublicationYear, &manga.SerializationStatus,
-		&manga.LatestChapter, &manga.StatusUpdatedAt,
-		&manga.ReadingProgress, &manga.PersonalNotes,
+		&manga.LatestChapter, &manga.ReadingProgress, &manga.PersonalNotes,
 		&manga.CreatedAt, &manga.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
@@ -185,34 +175,27 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 
 	now := time.Now().UTC()
 
-	status := req.SerializationStatus
-	if status == "" {
-		status = "unknown"
-	}
-
 	var errs error
 	if req.CreatedAt != nil {
 		// Update manga base record including created_at
 		_, errs = tx.Exec(`
 			UPDATE manga SET original_language = ?, display_language = ?,
-				publication_year = ?, serialization_status = ?,
-				latest_chapter = ?, status_updated_at = ?,
+				latest_chapter = ?,
 				reading_progress = ?, personal_notes = ?, created_at = ?, updated_at = ?
 			WHERE id = ?`,
-			req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
-			status, req.LatestChapter, req.StatusUpdatedAt,
+			req.OriginalLanguage, req.DisplayLanguage,
+			req.LatestChapter,
 			req.ReadingProgress, req.PersonalNotes, req.CreatedAt.UTC(), now, id,
 		)
 	} else {
 		// Update manga base record
 		_, errs = tx.Exec(`
 			UPDATE manga SET original_language = ?, display_language = ?,
-				publication_year = ?, serialization_status = ?,
-				latest_chapter = ?, status_updated_at = ?,
+				latest_chapter = ?,
 				reading_progress = ?, personal_notes = ?, updated_at = ?
 			WHERE id = ?`,
-			req.OriginalLanguage, req.DisplayLanguage, req.PublicationYear,
-			status, req.LatestChapter, req.StatusUpdatedAt,
+			req.OriginalLanguage, req.DisplayLanguage,
+			req.LatestChapter,
 			req.ReadingProgress, req.PersonalNotes, now, id,
 		)
 	}
@@ -376,22 +359,6 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		}
 	}
 
-	// Filter by serialization status
-	if q.Status != "" {
-		conditions = append(conditions, `m.serialization_status = ?`)
-		args = append(args, q.Status)
-	}
-
-	// Filter by year range
-	if q.YearFrom != nil {
-		conditions = append(conditions, `m.publication_year >= ?`)
-		args = append(args, *q.YearFrom)
-	}
-	if q.YearTo != nil {
-		conditions = append(conditions, `m.publication_year <= ?`)
-		args = append(args, *q.YearTo)
-	}
-
 	// Filter by original language
 	if q.Language != "" {
 		conditions = append(conditions, `m.original_language = ?`)
@@ -416,22 +383,22 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 	validSorts := map[string]string{
 		"created_at":        "m.created_at",
 		"updated_at":        "m.updated_at",
-		"status_updated_at": "m.status_updated_at",
-		"publication_year":  "m.publication_year",
+		"reading_progress":  "CAST(m.reading_progress AS FLOAT) / NULLIF(m.latest_chapter, 0)",
 	}
 	if col, ok := validSorts[q.SortBy]; ok {
 		order := "DESC"
-		if q.Order == "asc" {
+		if q.Order == "asc" || (q.Order == "" && q.SortBy == "reading_progress") {
 			order = "ASC"
+		} else if q.Order == "desc" {
+			order = "DESC"
 		}
 		orderBy = fmt.Sprintf("%s %s", col, order)
 	}
 
 	offset := (q.Page - 1) * q.PageSize
 	query := fmt.Sprintf(`
-		SELECT m.id, m.original_language, m.display_language, m.publication_year,
-			m.serialization_status, m.latest_chapter, m.status_updated_at,
-			m.reading_progress, m.personal_notes, m.created_at, m.updated_at
+		SELECT m.id, m.original_language, m.display_language,
+			m.latest_chapter, m.reading_progress, m.personal_notes, m.created_at, m.updated_at
 		FROM manga m %s
 		ORDER BY %s
 		LIMIT ? OFFSET ?`,
@@ -450,9 +417,7 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		var m models.Manga
 		if err := rows.Scan(
 			&m.ID, &m.OriginalLanguage, &m.DisplayLanguage,
-			&m.PublicationYear, &m.SerializationStatus,
-			&m.LatestChapter, &m.StatusUpdatedAt,
-			&m.ReadingProgress, &m.PersonalNotes,
+			&m.LatestChapter, &m.ReadingProgress, &m.PersonalNotes,
 			&m.CreatedAt, &m.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan manga: %w", err)

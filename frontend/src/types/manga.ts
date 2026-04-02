@@ -66,10 +66,7 @@ export interface Manga {
     id: number;
     original_language: string;
     display_language?: string;
-    publication_year?: number;
-    serialization_status: string;
     latest_chapter?: number;
-    status_updated_at?: string;
     reading_progress?: number;
     personal_notes?: string;
     created_at: string;

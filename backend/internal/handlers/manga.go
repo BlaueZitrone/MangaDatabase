@@ -115,7 +115,6 @@ func (h *Handler) DeleteManga(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ListManga(w http.ResponseWriter, r *http.Request) {
 	q := &models.MangaListQuery{
 		Search:   r.URL.Query().Get("search"),
-		Status:   r.URL.Query().Get("status"),
 		Language: r.URL.Query().Get("language"),
 		SortBy:   r.URL.Query().Get("sort_by"),
 		Order:    r.URL.Query().Get("order"),
@@ -130,14 +129,6 @@ func (h *Handler) ListManga(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("author_id"); v != "" {
 		id, _ := strconv.ParseInt(v, 10, 64)
 		q.AuthorID = &id
-	}
-	if v := r.URL.Query().Get("year_from"); v != "" {
-		y, _ := strconv.Atoi(v)
-		q.YearFrom = &y
-	}
-	if v := r.URL.Query().Get("year_to"); v != "" {
-		y, _ := strconv.Atoi(v)
-		q.YearTo = &y
 	}
 
 	// Parse tags (multiple "tag_names" params or legacy "tags" CSV)

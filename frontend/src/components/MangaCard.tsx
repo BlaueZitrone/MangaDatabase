@@ -60,12 +60,6 @@ export function MangaCard({ manga }: MangaCardProps) {
                         <span>{t('detail.no_cover')}</span>
                     </div>
                 )}
-
-
-
-                <div className={`card-status badge status-${manga.serialization_status}`}>
-                    {t(`status.${manga.serialization_status}`) || manga.serialization_status}
-                </div>
             </div>
 
             <div className="card-info">
@@ -82,11 +76,9 @@ export function MangaCard({ manga }: MangaCardProps) {
                         <BookIcon disabled={!hasXiangxiang} />
                     </button>
                 </div>
-                {authorName && (
-                    <p className="card-author truncate" title={authorName}>
-                        {authorName}
-                    </p>
-                )}
+                <p className="card-author truncate" title={authorName || ''}>
+                    {authorName || '\u00A0'}
+                </p>
 
                 <div className="card-progress mt-2">
                     <div className="flex justify-between items-center text-xs text-muted mb-1">

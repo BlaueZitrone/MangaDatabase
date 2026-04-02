@@ -7,10 +7,7 @@ type Manga struct {
 	ID                  int64      `json:"id"`
 	OriginalLanguage    string     `json:"original_language"`
 	DisplayLanguage     *string    `json:"display_language"`
-	PublicationYear     *int       `json:"publication_year"`
-	SerializationStatus string     `json:"serialization_status"`
 	LatestChapter       *int       `json:"latest_chapter"`
-	StatusUpdatedAt     *time.Time `json:"status_updated_at"`
 	ReadingProgress     *int       `json:"reading_progress"`
 	PersonalNotes       *string    `json:"personal_notes"`
 	CreatedAt           time.Time  `json:"created_at"`
@@ -111,10 +108,7 @@ type CreateMangaRequest struct {
 	Titles              []MangaTitleInput   `json:"titles" validate:"required,min=1"`
 	OriginalLanguage    string              `json:"original_language" validate:"required"`
 	DisplayLanguage     *string             `json:"display_language"`
-	PublicationYear     *int                `json:"publication_year"`
-	SerializationStatus string              `json:"serialization_status"`
 	LatestChapter       *int                `json:"latest_chapter"`
-	StatusUpdatedAt     *time.Time          `json:"status_updated_at"`
 	CreatedAt           *time.Time          `json:"created_at"`
 	ReadingProgress     *int                `json:"reading_progress"`
 	PersonalNotes       *string             `json:"personal_notes"`
@@ -172,11 +166,8 @@ type MangaListResponse struct {
 type MangaListQuery struct {
 	Search         string   `json:"search"`
 	AuthorID       *int64   `json:"author_id"`
-	TagNames       []string `json:"tag_names"`
-	Status         string   `json:"status"`
-	YearFrom       *int     `json:"year_from"`
-	YearTo         *int     `json:"year_to"`
-	Language       string   `json:"language"`
+	TagNames []string `json:"tag_names"`
+	Language string   `json:"language"`
 	SortBy         string   `json:"sort_by"`
 	Order          string   `json:"order"`
 	Page           int      `json:"page"`
