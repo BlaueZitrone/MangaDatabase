@@ -162,4 +162,13 @@ export async function deleteAuthor(id: number | string): Promise<void> {
     if (!res.ok) throw new Error('Failed to delete author');
 }
 
+export async function fetchXiangxiangChapters(id: number | string): Promise<import('../types/manga').XiangxiangChapter[]> {
+    const res = await fetch(`${API_BASE}/manga/${id}/external/xiangxiang`);
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to fetch external chapters');
+    }
+    return res.json();
+}
+
 

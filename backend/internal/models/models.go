@@ -10,6 +10,10 @@ type Manga struct {
 	LatestChapter       *int       `json:"latest_chapter"`
 	ReadingProgress     *int       `json:"reading_progress"`
 	PersonalNotes       *string    `json:"personal_notes"`
+	SyncChapterID       *string    `json:"sync_chapter_id"`
+	SyncChapterTitle    *string    `json:"sync_chapter_title"`
+	SyncChaptersPayload *string    `json:"sync_chapters_payload"`
+	SyncLastFetchedAt   *time.Time `json:"sync_last_fetched_at"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 
@@ -112,6 +116,10 @@ type CreateMangaRequest struct {
 	CreatedAt           *time.Time          `json:"created_at"`
 	ReadingProgress     *int                `json:"reading_progress"`
 	PersonalNotes       *string             `json:"personal_notes"`
+	SyncChapterID       *string             `json:"sync_chapter_id"`
+	SyncChapterTitle    *string             `json:"sync_chapter_title"`
+	SyncChaptersPayload *string             `json:"sync_chapters_payload"`
+	SyncLastFetchedAt   *time.Time          `json:"sync_last_fetched_at"`
 	AuthorIDs           []AuthorRoleInput   `json:"author_ids"`
 	TagNames            []string            `json:"tag_names"`
 	ExternalLinks       []ExternalLinkInput `json:"external_links"`

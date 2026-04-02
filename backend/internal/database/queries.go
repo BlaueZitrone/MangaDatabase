@@ -30,11 +30,14 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 
 	result, err := tx.Exec(`
 		INSERT INTO manga (original_language, display_language,
-			latest_chapter, reading_progress, personal_notes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			latest_chapter, reading_progress, personal_notes, sync_chapter_id, sync_chapter_title, sync_chapters_payload, sync_last_fetched_at, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		req.OriginalLanguage, req.DisplayLanguage,
 		req.LatestChapter,
-		req.ReadingProgress, req.PersonalNotes, createdAt, now,
+		req.ReadingProgress, req.PersonalNotes,
+		req.SyncChapterID, req.SyncChapterTitle,
+		req.SyncChaptersPayload, req.SyncLastFetchedAt,
+		createdAt, now,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("insert manga: %w", err)
@@ -119,10 +122,13 @@ func (db *DB) GetManga(id int64) (*models.Manga, error) {
 
 	err := db.QueryRow(`
 		SELECT id, original_language, display_language,
-			latest_chapter, reading_progress, personal_notes, created_at, updated_at
+			latest_chapter, reading_progress, personal_notes,
+			sync_chapter_id, sync_chapter_title, sync_chapters_payload, sync_last_fetched_at, created_at, updated_at
 		FROM manga WHERE id = ?`, id).Scan(
 		&manga.ID, &manga.OriginalLanguage, &manga.DisplayLanguage,
 		&manga.LatestChapter, &manga.ReadingProgress, &manga.PersonalNotes,
+		&manga.SyncChapterID, &manga.SyncChapterTitle,
+		&manga.SyncChaptersPayload, &manga.SyncLastFetchedAt,
 		&manga.CreatedAt, &manga.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
@@ -181,22 +187,30 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 		_, errs = tx.Exec(`
 			UPDATE manga SET original_language = ?, display_language = ?,
 				latest_chapter = ?,
-				reading_progress = ?, personal_notes = ?, created_at = ?, updated_at = ?
+				reading_progress = ?, personal_notes = ?,
+				sync_chapter_id = ?, sync_chapter_title = ?, sync_chapters_payload = ?, sync_last_fetched_at = ?,
+				created_at = ?, updated_at = ?
 			WHERE id = ?`,
 			req.OriginalLanguage, req.DisplayLanguage,
 			req.LatestChapter,
-			req.ReadingProgress, req.PersonalNotes, req.CreatedAt.UTC(), now, id,
+			req.ReadingProgress, req.PersonalNotes,
+			req.SyncChapterID, req.SyncChapterTitle, req.SyncChaptersPayload, req.SyncLastFetchedAt,
+			req.CreatedAt.UTC(), now, id,
 		)
 	} else {
 		// Update manga base record
 		_, errs = tx.Exec(`
 			UPDATE manga SET original_language = ?, display_language = ?,
 				latest_chapter = ?,
-				reading_progress = ?, personal_notes = ?, updated_at = ?
+				reading_progress = ?, personal_notes = ?,
+				sync_chapter_id = ?, sync_chapter_title = ?, sync_chapters_payload = ?, sync_last_fetched_at = ?,
+				updated_at = ?
 			WHERE id = ?`,
 			req.OriginalLanguage, req.DisplayLanguage,
 			req.LatestChapter,
-			req.ReadingProgress, req.PersonalNotes, now, id,
+			req.ReadingProgress, req.PersonalNotes,
+			req.SyncChapterID, req.SyncChapterTitle, req.SyncChaptersPayload, req.SyncLastFetchedAt,
+			now, id,
 		)
 	}
 
@@ -398,7 +412,8 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 	offset := (q.Page - 1) * q.PageSize
 	query := fmt.Sprintf(`
 		SELECT m.id, m.original_language, m.display_language,
-			m.latest_chapter, m.reading_progress, m.personal_notes, m.created_at, m.updated_at
+			m.latest_chapter, m.reading_progress, m.personal_notes,
+			m.sync_chapter_id, m.sync_chapter_title, m.sync_chapters_payload, m.sync_last_fetched_at, m.created_at, m.updated_at
 		FROM manga m %s
 		ORDER BY %s
 		LIMIT ? OFFSET ?`,
@@ -418,6 +433,8 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		if err := rows.Scan(
 			&m.ID, &m.OriginalLanguage, &m.DisplayLanguage,
 			&m.LatestChapter, &m.ReadingProgress, &m.PersonalNotes,
+			&m.SyncChapterID, &m.SyncChapterTitle,
+			&m.SyncChaptersPayload, &m.SyncLastFetchedAt,
 			&m.CreatedAt, &m.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan manga: %w", err)

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { fetchManga, incrementMangaProgress, deleteManga } from '../api/client';
-import type { Manga } from '../types/manga';
+import { fetchManga, incrementMangaProgress, deleteManga, fetchXiangxiangChapters, updateManga } from '../api/client';
+import type { Manga, XiangxiangChapter } from '../types/manga';
 import { getLanguageLabel } from '../utils/languages';
 
 import { ArrowLeft, Edit, ExternalLink, BookOpen, Trash2 } from 'lucide-react';
@@ -18,6 +18,101 @@ export function MangaDetail() {
     const [error, setError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
 
+
+    const [xiangChapters, setXiangChapters] = useState<XiangxiangChapter[]>([]);
+    const [newChapterIds, setNewChapterIds] = useState<string[]>([]);
+    const [xiangLoading, setXiangLoading] = useState(false);
+    const hasXiangxiang = manga?.external_links?.some(l => l.label === '香香');
+
+    const saveXiangxiangSync = async (syncId: string, syncTitle: string, progress: number, total: number, chaptersPayload: XiangxiangChapter[], createdAtOverride?: Date, lastFetchedAt?: string) => {
+        if (!manga) return;
+        try {
+             const payload = {
+                original_language: manga.original_language,
+                display_language: manga.display_language,
+                latest_chapter: total,
+                reading_progress: progress,
+                personal_notes: manga.personal_notes,
+                created_at: createdAtOverride || manga.created_at,
+                sync_chapter_id: syncId,
+                sync_chapter_title: syncTitle,
+                sync_chapters_payload: JSON.stringify(chaptersPayload),
+                sync_last_fetched_at: lastFetchedAt || new Date().toISOString(),
+                titles: manga.titles,
+                author_ids: manga.authors?.map(a => ({ author_id: a.id, role: a.role })) || [],
+                tag_names: manga.tags?.map(t => t.name) || [],
+                external_links: manga.external_links || []
+            };
+            const updated = await updateManga(manga.id, payload);
+            setManga(updated);
+        } catch(e) {
+            alert('Failed to sync manga with Xiangxiang selection.');
+        }
+    };
+
+    const handleFetchXiangxiang = async () => {
+        if (!manga) return;
+        try {
+            setXiangLoading(true);
+            const rawChapters = await fetchXiangxiangChapters(manga.id);
+            const safeChapters = Array.isArray(rawChapters) ? rawChapters : [];
+            setXiangChapters(safeChapters);
+            
+            if (safeChapters.length > 0) {
+                // Find earliest create_time to override added date
+                const earliestDateStr = safeChapters.reduce((min, c) => c.create_time < min ? c.create_time : min, safeChapters[0].create_time);
+                // Xiangxiang uses "YYYY-MM-DD HH:mm:ss" typically, JS Date parses perfectly if we replace space with T
+                const earliestDate = new Date(earliestDateStr.replace(' ', 'T'));
+                
+                // Identify completely new chapters vs previous max time
+                if (manga.sync_last_fetched_at) {
+                    const lastFetch = new Date(manga.sync_last_fetched_at).getTime();
+                    const newIds = safeChapters.filter(c => new Date(c.create_time.replace(' ', 'T')).getTime() > lastFetch).map(c => String(c.id));
+                    setNewChapterIds(newIds);
+                    if (newIds.length > 0) {
+                        alert(`发现 ${newIds.length} 话全新章节更新啦！`);
+                    }
+                }
+
+                const nowFetchedAt = new Date().toISOString();
+                
+                if (manga.sync_chapter_id) {
+                    const foundIndex = safeChapters.findIndex(c => String(c.id) === String(manga.sync_chapter_id));
+                    if (foundIndex === -1) {
+                        alert(`Your previously tracked chapter [${manga.sync_chapter_title}] is missing from the newest list. Please re-select your latest read chapter.`);
+                    } else {
+                        const newLength = safeChapters.length;
+                        const newProgress = foundIndex + 1;
+                        if (newLength < (manga.latest_chapter || 0)) {
+                            if (window.confirm(`The latest list has fewer chapters (${newLength}) than before (${manga.latest_chapter}). Save and overwrite anyway?`)) {
+                                saveXiangxiangSync(manga.sync_chapter_id, manga.sync_chapter_title || '', newProgress, newLength, safeChapters, earliestDate, nowFetchedAt);
+                            }
+                        } else {
+                            saveXiangxiangSync(manga.sync_chapter_id, manga.sync_chapter_title || '', newProgress, newLength, safeChapters, earliestDate, nowFetchedAt);
+                        }
+                    }
+                } else {
+                    // Update only dates and persistence
+                    saveXiangxiangSync('', '', 0, safeChapters.length, safeChapters, earliestDate, nowFetchedAt);
+                }
+            }
+        } catch (err: any) {
+            console.error(err);
+            alert(err.message || 'Failed to fetch from Xiangxiang');
+        } finally {
+            setXiangLoading(false);
+        }
+    };
+
+    const handleSelectXiangChapter = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        if (!e.target.value || !manga) return;
+        const selectedId = e.target.value;
+        const idx = xiangChapters.findIndex(c => String(c.id) === selectedId);
+        if (idx === -1) return;
+        const c = xiangChapters[idx];
+        saveXiangxiangSync(String(c.id), c.title, idx + 1, xiangChapters.length, xiangChapters);
+    };
+
     const progressPercentage = manga?.latest_chapter && manga.latest_chapter > 0
         ? Math.min(100, Math.round(((manga.reading_progress || 0) / manga.latest_chapter) * 100))
         : 0;
@@ -30,6 +125,16 @@ export function MangaDetail() {
                 setLoading(true);
                 const data = await fetchManga(id);
                 setManga(data);
+                if (data.sync_chapters_payload) {
+                    try {
+                        const parsed = JSON.parse(data.sync_chapters_payload);
+                        if (Array.isArray(parsed)) {
+                            setXiangChapters(parsed);
+                        }
+                    } catch(e) {
+                        console.error('Failed to parse sync chapters payload', e);
+                    }
+                }
             } catch (err: unknown) {
                 setError(err instanceof Error ? err.message : 'Failed to load manga');
             } finally {
@@ -190,6 +295,67 @@ export function MangaDetail() {
                             </div>
                         </div>
                     </div>
+
+                    
+                    {/* Xiangxiang Panel */}
+                    {hasXiangxiang && (
+                        <div className="xiangxiang-section mb-8 card p-4 border border-primary/20 bg-primary/5">
+                            <div className="flex justify-between items-center mb-4">
+                                <h3 className="section-title mb-0 flex items-center gap-2">
+                                    <BookOpen size={18} className="text-primary"/> 
+                                    获取香香漫画目录
+                                </h3>
+                                <button 
+                                    onClick={handleFetchXiangxiang} 
+                                    className="btn btn-primary btn-sm"
+                                    disabled={xiangLoading}
+                                >
+                                    {xiangLoading ? '获取中...' : '抓取列表'}
+                                </button>
+                            </div>
+
+                            {xiangChapters.length > 0 && (
+                                <div className="mt-4">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <label className="text-sm font-bold" style={{ whiteSpace: 'nowrap' }}>已读最新话:</label>
+                                        <select 
+                                            className="input p-1" 
+                                            value={manga.sync_chapter_id || ''} 
+                                            onChange={handleSelectXiangChapter}
+                                        >
+                                            <option value="">-- 请选择您最近读完的一话 --</option>
+                                            {[...xiangChapters].reverse().map(c => (
+                                                <option key={c.id} value={c.id}>{c.title} ({c.create_time})</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2 max-h-[300px] overflow-y-auto p-4 border rounded border-border-hover dark:border-background" style={{scrollbarWidth: 'thin'}}>
+                                        {xiangChapters.map((c, idx) => {
+                                            const isRead = manga.sync_chapter_id && manga.reading_progress && (idx + 1) <= manga.reading_progress;
+                                            const isNew = newChapterIds.includes(String(c.id));
+                                            return (
+                                                <a 
+                                                    key={c.id} 
+                                                    href={`https://boylove.cc/home/book/capter/id/${c.id}`}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className={`chapter-capsule border ${
+                                                        isNew ? 'bg-accent text-accent-foreground border-accent shadow-[0_0_8px_rgba(255,165,0,0.6)]' :
+                                                        isRead ? 'bg-primary text-primary-foreground border-primary' : 
+                                                        'bg-background hover:bg-muted border-border-hover'
+                                                    }`}
+                                                    title={`发布于 ${c.create_time}`}
+                                                >
+                                                    {c.title}{isNew ? ' \u2728' : ''}
+                                                </a>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {manga.tags?.length > 0 && (
                         <div className="tags-section mb-8">

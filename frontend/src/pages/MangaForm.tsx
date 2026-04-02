@@ -682,14 +682,24 @@ export function MangaForm() {
                 <section className="form-section card">
                     <h2 className="section-header">{t('form.tracking')}</h2>
                     <div className="form-grid">
-                        <div className="form-group">
-                            <label>{t('form.reading_progress')}</label>
-                            <input type="number" name="reading_progress" value={formData.reading_progress ?? ''} onChange={handleChange} className="input" min="0" />
-                        </div>
-                        <div className="form-group">
-                            <label>{t('form.latest_chapter')}</label>
-                            <input type="number" name="latest_chapter" value={formData.latest_chapter ?? ''} onChange={handleChange} className="input" min="0" />
-                        </div>
+                        {formData.sync_chapter_id ? (
+                            <div className="form-group col-span-2">
+                                <div className="p-4 bg-primary/10 text-primary rounded border border-primary/20 text-sm">
+                                    {t('form.synced_progress_msg', 'This manga is synced with Xiangxiang. Please manage its read state on the Details page.')}
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="form-group">
+                                    <label>{t('form.reading_progress')}</label>
+                                    <input type="number" name="reading_progress" value={formData.reading_progress ?? ''} onChange={handleChange} className="input" min="0" />
+                                </div>
+                                <div className="form-group">
+                                    <label>{t('form.latest_chapter')}</label>
+                                    <input type="number" name="latest_chapter" value={formData.latest_chapter ?? ''} onChange={handleChange} className="input" min="0" />
+                                </div>
+                            </>
+                        )}
                         <div className="form-group col-span-2">
                             <label>{t('form.personal_notes')}</label>
                             <textarea name="personal_notes" value={formData.personal_notes || ''} onChange={handleChange} className="input min-h-[100px]" placeholder={t('form.notes_placeholder')}></textarea>

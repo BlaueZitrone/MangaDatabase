@@ -69,6 +69,10 @@ export interface Manga {
     latest_chapter?: number;
     reading_progress?: number;
     personal_notes?: string;
+    sync_chapter_id?: string;
+    sync_chapter_title?: string;
+    sync_chapters_payload?: string;
+    sync_last_fetched_at?: string;
     created_at: string;
     updated_at: string;
 
@@ -90,4 +94,10 @@ export interface MangaListResponse {
     page: number;
     page_size: number;
     total_pages: number;
+}
+
+export interface XiangxiangChapter {
+    id: number;
+    title: string;
+    create_time: string;
 }

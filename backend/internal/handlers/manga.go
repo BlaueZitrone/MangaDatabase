@@ -16,6 +16,7 @@ func (h *Handler) RegisterMangaRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/manga/{id}", h.UpdateManga)
 	mux.HandleFunc("DELETE /api/manga/{id}", h.DeleteManga)
 	mux.HandleFunc("PATCH /api/manga/{id}/progress", h.IncrementProgress)
+	mux.HandleFunc("GET /api/manga/{id}/external/xiangxiang", h.GetXiangxiangChapters)
 	mux.HandleFunc("GET /api/platform-names", h.ListPlatformNames)
 }
 
