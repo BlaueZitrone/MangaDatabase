@@ -156,3 +156,76 @@
     width: auto;
     min-width: 160px;
 }
+
+/* "Has Updates" Tag Pill */
+.tag-pill-filter.update-tag {
+    background-color: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: rgb(245, 158, 11);
+}
+
+.tag-pill-filter.update-tag:hover {
+    border-color: rgb(245, 158, 11);
+    background-color: rgba(245, 158, 11, 0.15);
+}
+
+.tag-pill-filter.update-tag.active {
+    background-color: rgb(245, 158, 11);
+    border-color: rgb(245, 158, 11);
+    color: white;
+    box-shadow: 0 4px 20px rgba(245, 158, 11, 0.5);
+}
+
+.tag-pill-filter.update-tag .tag-count {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: rgb(245, 158, 11);
+}
+
+.tag-pill-filter.update-tag.active .tag-count {
+    background-color: rgba(255, 255, 255, 0.25);
+    color: white;
+}
+
+/* Check Update Button */
+.check-update-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.4rem 0.8rem;
+    background-color: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: var(--radius-md);
+    color: rgb(245, 158, 11);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.check-update-btn:hover:not(:disabled) {
+    background-color: rgba(245, 158, 11, 0.2);
+    border-color: rgb(245, 158, 11);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+.check-update-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.check-update-btn.checking {
+    background-color: rgba(245, 158, 11, 0.15);
+    border-color: rgb(245, 158, 11);
+}
+
+/* Spin animation for the refresh icon */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}

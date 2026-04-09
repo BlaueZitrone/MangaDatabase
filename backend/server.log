@@ -1,47 +1,40 @@
-2026/04/02 21:07:58 Data directory: /Users/weilunchen/workspace/Manga/MangaDatabase/data
-2026/04/02 21:07:58 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
-2026/04/02 21:07:58 Database initialized at /Users/weilunchen/workspace/Manga/MangaDatabase/data/manga.db
-2026/04/02 21:07:58 MangaDatabase server starting on http://0.0.0.0:8081
-2026/04/02 21:07:58 Access from other devices: http://<your-lan-ip>:8081
-2026/04/02 21:07:59 GET /api/tags/custom 200 2ms
-2026/04/02 21:07:59 GET /api/tags/custom 200 2ms
-2026/04/02 21:07:59 GET /api/manga 200 21ms
-2026/04/02 21:18:31 GET /api/manga/53 200 10ms
-2026/04/02 21:18:31 GET /api/manga/53 200 0s
-2026/04/02 21:18:33 GET /api/manga/53/external/xiangxiang 200 534ms
-2026/04/02 21:18:33 PUT /api/manga/53 200 5ms
-2026/04/02 21:18:37 GET /api/manga/53 200 0s
-2026/04/02 21:18:37 GET /api/tags/custom 200 2ms
-2026/04/02 21:18:37 GET /api/manga/53 200 0s
-2026/04/02 21:18:37 GET /api/tags/custom 200 1ms
-2026/04/02 21:18:37 GET /api/languages 200 1ms
-2026/04/02 21:18:37 GET /api/platform-names 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:37 GET /api/platform-names 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:37 GET /api/platform-names 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:37 GET /api/platform-names 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:37 GET /api/languages 200 0s
-2026/04/02 21:18:38 GET /api/manga/53 200 1ms
-2026/04/02 21:18:38 GET /api/manga/53 200 0s
-2026/04/02 21:18:44 GET /api/tags/custom 200 2ms
-2026/04/02 21:18:44 GET /api/tags/custom 200 1ms
-2026/04/02 21:18:44 GET /api/manga 200 16ms
-2026/04/02 21:18:45 GET /api/manga/20 200 0s
-2026/04/02 21:18:45 GET /api/manga/20 200 0s
-2026/04/02 21:18:47 GET /api/tags/custom 200 1ms
-2026/04/02 21:18:47 GET /api/tags/custom 200 1ms
-2026/04/02 21:18:47 GET /api/manga 200 15ms
-2026/04/02 21:18:55 GET /images/covers/54/ko.jpg 304 1ms
-2026/04/02 21:18:58 GET /images/covers/55/ko.webp 304 0s
-2026/04/02 21:19:38 GET /api/manga/53 200 1ms
-2026/04/02 21:19:38 GET /api/manga/53 200 1ms
-2026/04/02 21:25:17 GET /api/manga/53 200 1ms
-2026/04/02 21:25:17 GET /api/manga/53 200 0s
-2026/04/02 21:25:27 GET /api/tags/custom 200 2ms
-2026/04/02 21:25:27 GET /api/tags/custom 200 1ms
-2026/04/02 21:25:27 GET /api/manga 200 19ms
+2026/04/08 17:33:47 Data directory: /Users/weilunchen/workspace/Manga/MangaDatabase/data
+2026/04/08 17:33:47 Migrations directory: /Users/weilunchen/workspace/Manga/MangaDatabase/backend/migrations
+2026/04/08 17:33:47 Database initialized at /Users/weilunchen/workspace/Manga/MangaDatabase/data/manga.db
+2026/04/08 17:33:47 MangaDatabase server starting on http://0.0.0.0:8081
+2026/04/08 17:33:47 Access from other devices: http://<your-lan-ip>:8081
+2026/04/08 17:33:48 GET /api/manga/update-status 200 1ms
+2026/04/08 17:33:48 GET /api/tags/custom 200 1ms
+2026/04/08 17:33:48 GET /api/manga/update-status 200 0s
+2026/04/08 17:33:48 GET /api/tags/custom 200 1ms
+2026/04/08 17:33:48 GET /api/manga 200 11ms
+2026/04/08 17:33:55 GET /api/manga/update-status 200 0s
+2026/04/08 17:42:26 GET /api/manga/update-status 200 0s
+2026/04/08 17:42:26 GET /api/tags/custom 200 1ms
+2026/04/08 17:42:26 GET /api/manga/update-status 200 0s
+2026/04/08 17:42:26 GET /api/tags/custom 200 1ms
+2026/04/08 17:42:26 GET /api/manga 200 19ms
+2026/04/08 18:20:03 GET /api/manga 200 2ms
+2026/04/08 18:20:04 GET /api/manga/53 200 1ms
+2026/04/08 18:20:04 GET /api/manga/53 200 0s
+2026/04/08 18:20:22 GET /api/manga/53/external/xiangxiang 200 430ms
+2026/04/08 18:20:26 PUT /api/manga/53 200 5ms
+2026/04/08 18:20:39 GET /api/manga/53 200 1ms
+2026/04/08 18:20:39 GET /api/manga/53 200 0s
+2026/04/08 18:20:40 GET /api/tags/custom 200 1ms
+2026/04/08 18:20:40 GET /api/manga/update-status 200 3ms
+2026/04/08 18:20:40 GET /api/manga/update-status 200 0s
+2026/04/08 18:20:40 GET /api/tags/custom 200 2ms
+2026/04/08 18:20:41 GET /api/manga 200 18ms
+2026/04/08 18:20:45 GET /api/manga 200 0s
+2026/04/08 18:20:47 GET /api/manga 200 16ms
+2026/04/08 18:20:53 GET /images/covers/12/ja.jpg 200 6ms
+2026/04/08 18:21:06 GET /api/manga/9 200 7ms
+2026/04/08 18:21:06 GET /api/manga/9 200 0s
+2026/04/08 18:21:10 GET /api/manga/9/external/xiangxiang 200 412ms
+2026/04/08 18:21:10 PUT /api/manga/9 200 3ms
+2026/04/08 18:21:13 GET /api/tags/custom 200 2ms
+2026/04/08 18:21:13 GET /api/manga/update-status 200 0s
+2026/04/08 18:21:13 GET /api/tags/custom 200 4ms
+2026/04/08 18:21:13 GET /api/manga/update-status 200 1ms
+2026/04/08 18:21:14 GET /api/manga 200 18ms

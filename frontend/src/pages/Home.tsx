@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchMangaList } from '../api/client';
+import { fetchMangaList, startUpdateCheck, getUpdateStatus } from '../api/client';
 import type { Manga } from '../types/manga';
 import { MangaCard } from '../components/MangaCard';
-import { Filter, X, ArrowDownUp } from 'lucide-react';
+import { Filter, X, ArrowDownUp, RefreshCw } from 'lucide-react';
 import { fetchCustomTags } from '../api/client';
 import type { CustomTag } from '../types/manga';
 import { useSearch } from '../contexts/SearchContext';
@@ -23,6 +23,12 @@ export function Home() {
     const [allTags, setAllTags] = useState<CustomTag[]>([]);
     const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
 
+    // Update check state
+    const [updateChecking, setUpdateChecking] = useState(false);
+    const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+    const [updatedCount, setUpdatedCount] = useState<number>(0);
+    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
     useEffect(() => {
         const loadTags = async () => {
             try {
@@ -34,6 +40,69 @@ export function Home() {
         };
         loadTags();
     }, []);
+
+    // Fetch update status on mount
+    useEffect(() => {
+        const loadStatus = async () => {
+            try {
+                const status = await getUpdateStatus();
+                setUpdateChecking(status.checking);
+                setLastCheckedAt(status.last_checked_at);
+                setUpdatedCount(status.updated_count);
+                // If already running (e.g. user refreshed during check), start polling
+                if (status.checking) {
+                    startPolling();
+                }
+            } catch (err) {
+                console.error('Failed to load update status:', err);
+            }
+        };
+        loadStatus();
+        return () => stopPolling();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const stopPolling = useCallback(() => {
+        if (pollRef.current) {
+            clearInterval(pollRef.current);
+            pollRef.current = null;
+        }
+    }, []);
+
+    const startPolling = useCallback(() => {
+        stopPolling();
+        pollRef.current = setInterval(async () => {
+            try {
+                const status = await getUpdateStatus();
+                setUpdateChecking(status.checking);
+                setLastCheckedAt(status.last_checked_at);
+                setUpdatedCount(status.updated_count);
+                if (!status.checking) {
+                    stopPolling();
+                    // Reload manga list to get updated has_remote_update flags
+                    loadManga(1);
+                }
+            } catch (err) {
+                console.error('Poll error:', err);
+            }
+        }, 3000);
+    }, [stopPolling]);
+
+    const handleStartCheck = async () => {
+        try {
+            const res = await startUpdateCheck();
+            if (res.status === 'already_running') {
+                // Already running, just start polling
+                setUpdateChecking(true);
+                startPolling();
+                return;
+            }
+            setUpdateChecking(true);
+            startPolling();
+        } catch (err) {
+            console.error('Failed to start update check:', err);
+        }
+    };
 
     const loadManga = async (pageNum = 1) => {
         try {
@@ -75,12 +144,46 @@ export function Home() {
         loadManga(nextPage);
     };
 
+    // Dynamic tag counts: recompute based on current filtered data when filters are active
+    const displayTags = useMemo(() => {
+        if (selectedTags.size === 0) return allTags;
+        // When filters are active, count tags from currently displayed data
+        const countMap = new Map<string, number>();
+        data.forEach(manga => manga.tags?.forEach(tag => {
+            countMap.set(tag.name, (countMap.get(tag.name) || 0) + 1);
+        }));
+        return allTags
+            .map(t => ({ ...t, usage_count: countMap.get(t.name) || 0 }))
+            .sort((a, b) => (b.usage_count ?? 0) - (a.usage_count ?? 0) || a.name.localeCompare(b.name));
+    }, [allTags, selectedTags, data]);
+
+    // Count how many manga in current data have has_remote_update
+    const dynamicUpdatedCount = useMemo(() => {
+        if (selectedTags.size === 0) return updatedCount; // use backend count
+        return data.filter(m => m.has_remote_update).length;
+    }, [data, selectedTags, updatedCount]);
+
+    // Format last checked time for tooltip
+    const lastCheckedTooltip = lastCheckedAt
+        ? `上次检查: ${new Date(lastCheckedAt).toLocaleString()}`
+        : '尚未检查过';
+
     return (
         <div className="home-page animate-fade-in">
             <div className="page-header flex justify-between items-center mb-6">
                 <h1 className="text-2xl font-bold">{t('nav.library')}</h1>
 
                 <div className="header-actions flex items-center gap-3">
+                    <button
+                        className={`check-update-btn ${updateChecking ? 'checking' : ''}`}
+                        onClick={handleStartCheck}
+                        disabled={updateChecking}
+                        title={lastCheckedTooltip}
+                    >
+                        <RefreshCw size={16} className={updateChecking ? 'spin' : ''} />
+                        {updateChecking ? '检查中...' : '检查更新'}
+                    </button>
+
                     <select
                         className="input sort-select"
                         value={sortBy}
@@ -117,7 +220,22 @@ export function Home() {
                         {t('filter.no_tags', 'No Tags')}
                     </button>
 
-                    {allTags.map(tag => (
+                    {/* Virtual "Has Updates" Pill */}
+                    <button
+                        className={`tag-pill-filter update-tag ${selectedTags.has('__has_updates__') ? 'active' : ''}`}
+                        onClick={() => {
+                            const newSet = new Set(selectedTags);
+                            if (newSet.has('__has_updates__')) newSet.delete('__has_updates__');
+                            else newSet.add('__has_updates__');
+                            setSelectedTags(newSet);
+                        }}
+                    >
+                        <RefreshCw size={12} />
+                        有更新
+                        <span className="tag-count">{dynamicUpdatedCount > 0 ? dynamicUpdatedCount : '?'}</span>
+                    </button>
+
+                    {displayTags.map(tag => (
                         <button
                             key={tag.id}
                             className={`tag-pill-filter ${selectedTags.has(tag.name) ? 'active' : ''}`}

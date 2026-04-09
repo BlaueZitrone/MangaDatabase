@@ -14,6 +14,8 @@ type Manga struct {
 	SyncChapterTitle    *string    `json:"sync_chapter_title"`
 	SyncChaptersPayload *string    `json:"sync_chapters_payload"`
 	SyncLastFetchedAt   *time.Time `json:"sync_last_fetched_at"`
+	HasRemoteUpdate     bool       `json:"has_remote_update"`
+	UpdateCheckedAt     *time.Time `json:"update_checked_at"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 

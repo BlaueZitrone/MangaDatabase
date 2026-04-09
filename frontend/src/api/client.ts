@@ -171,4 +171,16 @@ export async function fetchXiangxiangChapters(id: number | string): Promise<impo
     return res.json();
 }
 
+export async function startUpdateCheck(): Promise<{status: string}> {
+    const res = await fetch(`${API_BASE}/manga/check-updates`, { method: 'POST' });
+    if (!res.ok && res.status !== 409) {
+        throw new Error('Failed to start update check');
+    }
+    return res.json();
+}
 
+export async function getUpdateStatus(): Promise<{checking: boolean, last_checked_at: string | null, updated_count: number}> {
+    const res = await fetch(`${API_BASE}/manga/update-status`);
+    if (!res.ok) throw new Error('Failed to get update status');
+    return res.json();
+}

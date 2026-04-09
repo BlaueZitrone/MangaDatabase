@@ -73,6 +73,8 @@ export interface Manga {
     sync_chapter_title?: string;
     sync_chapters_payload?: string;
     sync_last_fetched_at?: string;
+    has_remote_update: boolean;
+    update_checked_at?: string;
     created_at: string;
     updated_at: string;
 

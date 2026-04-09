@@ -70,8 +70,6 @@ func (db *DB) CreateManga(req *models.CreateMangaRequest) (*models.Manga, error)
 		}
 	}
 
-
-
 	// Insert tags (create if not exists, then associate)
 	for _, tagName := range req.TagNames {
 		tagName = strings.TrimSpace(tagName)
@@ -123,12 +121,14 @@ func (db *DB) GetManga(id int64) (*models.Manga, error) {
 	err := db.QueryRow(`
 		SELECT id, original_language, display_language,
 			latest_chapter, reading_progress, personal_notes,
-			sync_chapter_id, sync_chapter_title, sync_chapters_payload, sync_last_fetched_at, created_at, updated_at
+			sync_chapter_id, sync_chapter_title, sync_chapters_payload, sync_last_fetched_at,
+			has_remote_update, update_checked_at, created_at, updated_at
 		FROM manga WHERE id = ?`, id).Scan(
 		&manga.ID, &manga.OriginalLanguage, &manga.DisplayLanguage,
 		&manga.LatestChapter, &manga.ReadingProgress, &manga.PersonalNotes,
 		&manga.SyncChapterID, &manga.SyncChapterTitle,
 		&manga.SyncChaptersPayload, &manga.SyncLastFetchedAt,
+		&manga.HasRemoteUpdate, &manga.UpdateCheckedAt,
 		&manga.CreatedAt, &manga.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
@@ -152,8 +152,6 @@ func (db *DB) GetManga(id int64) (*models.Manga, error) {
 	if err := db.loadMangaAuthors(manga); err != nil {
 		return nil, err
 	}
-
-
 
 	// Load tags
 	if err := db.loadMangaTags(manga); err != nil {
@@ -189,12 +187,14 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 				latest_chapter = ?,
 				reading_progress = ?, personal_notes = ?,
 				sync_chapter_id = ?, sync_chapter_title = ?, sync_chapters_payload = ?, sync_last_fetched_at = ?,
+				has_remote_update = CASE WHEN ? IS NOT NULL THEN 0 ELSE has_remote_update END,
 				created_at = ?, updated_at = ?
 			WHERE id = ?`,
 			req.OriginalLanguage, req.DisplayLanguage,
 			req.LatestChapter,
 			req.ReadingProgress, req.PersonalNotes,
 			req.SyncChapterID, req.SyncChapterTitle, req.SyncChaptersPayload, req.SyncLastFetchedAt,
+			req.SyncLastFetchedAt,
 			req.CreatedAt.UTC(), now, id,
 		)
 	} else {
@@ -204,12 +204,14 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 				latest_chapter = ?,
 				reading_progress = ?, personal_notes = ?,
 				sync_chapter_id = ?, sync_chapter_title = ?, sync_chapters_payload = ?, sync_last_fetched_at = ?,
+				has_remote_update = CASE WHEN ? IS NOT NULL THEN 0 ELSE has_remote_update END,
 				updated_at = ?
 			WHERE id = ?`,
 			req.OriginalLanguage, req.DisplayLanguage,
 			req.LatestChapter,
 			req.ReadingProgress, req.PersonalNotes,
 			req.SyncChapterID, req.SyncChapterTitle, req.SyncChaptersPayload, req.SyncLastFetchedAt,
+			req.SyncLastFetchedAt,
 			now, id,
 		)
 	}
@@ -245,8 +247,6 @@ func (db *DB) UpdateManga(id int64, req *models.CreateMangaRequest) (*models.Man
 			return nil, fmt.Errorf("insert manga author: %w", err)
 		}
 	}
-
-
 
 	// Replace tag associations
 	if _, err := tx.Exec(`DELETE FROM manga_custom_tags WHERE manga_id = ?`, id); err != nil {
@@ -356,13 +356,13 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 		args = append(args, *q.AuthorID)
 	}
 
-
-
 	// Filter by tags
 	if len(q.TagNames) > 0 {
 		for _, name := range q.TagNames {
 			if name == "__no_tags__" {
 				conditions = append(conditions, `m.id NOT IN (SELECT manga_id FROM manga_custom_tags)`)
+			} else if name == "__has_updates__" {
+				conditions = append(conditions, `m.has_remote_update = 1`)
 			} else {
 				conditions = append(conditions, `m.id IN (
 					SELECT mct.manga_id FROM manga_custom_tags mct
@@ -395,9 +395,9 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 	// Determine sort order
 	orderBy := "m.created_at DESC" // default
 	validSorts := map[string]string{
-		"created_at":        "m.created_at",
-		"updated_at":        "m.updated_at",
-		"reading_progress":  "CAST(m.reading_progress AS FLOAT) / NULLIF(m.latest_chapter, 0)",
+		"created_at":       "m.created_at",
+		"updated_at":       "m.updated_at",
+		"reading_progress": "CAST(m.reading_progress AS FLOAT) / NULLIF(m.latest_chapter, 0)",
 	}
 	if col, ok := validSorts[q.SortBy]; ok {
 		order := "DESC"
@@ -413,7 +413,8 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 	query := fmt.Sprintf(`
 		SELECT m.id, m.original_language, m.display_language,
 			m.latest_chapter, m.reading_progress, m.personal_notes,
-			m.sync_chapter_id, m.sync_chapter_title, m.sync_chapters_payload, m.sync_last_fetched_at, m.created_at, m.updated_at
+			m.sync_chapter_id, m.sync_chapter_title, m.sync_chapters_payload, m.sync_last_fetched_at,
+			m.has_remote_update, m.update_checked_at, m.created_at, m.updated_at
 		FROM manga m %s
 		ORDER BY %s
 		LIMIT ? OFFSET ?`,
@@ -435,6 +436,7 @@ func (db *DB) ListManga(q *models.MangaListQuery) (*models.MangaListResponse, er
 			&m.LatestChapter, &m.ReadingProgress, &m.PersonalNotes,
 			&m.SyncChapterID, &m.SyncChapterTitle,
 			&m.SyncChaptersPayload, &m.SyncLastFetchedAt,
+			&m.HasRemoteUpdate, &m.UpdateCheckedAt,
 			&m.CreatedAt, &m.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan manga: %w", err)
@@ -585,8 +587,6 @@ func cleanupOrphanedTags(tx *sql.Tx) error {
 	`)
 	return err
 }
-
-
 
 // computeDisplayFields resolves the display title and cover for a manga
 // based on display_language preference, falling back to original_language.
@@ -968,8 +968,6 @@ func (db *DB) GetUsedLanguages() ([]string, error) {
 	return langs, nil
 }
 
-
-
 // GetCustomTags returns all custom tags.
 func (db *DB) GetCustomTags() ([]models.CustomTag, error) {
 	rows, err := db.Query(`
@@ -1027,8 +1025,6 @@ func (db *DB) AddMangaCover(mangaID int64, languageCode string, filePath string)
 	return nil
 }
 
-
-
 // IncrementMangaProgress securely increments either reading_progress or latest_chapter
 func (db *DB) IncrementMangaProgress(id int64, field string) error {
 	var query string
@@ -1050,6 +1046,7 @@ func (db *DB) IncrementMangaProgress(id int64, field string) error {
 	}
 	return nil
 }
+
 // GetPlatformSuggestions returns unique platform names.
 // source can be "external", "social", or "all".
 func (db *DB) GetPlatformSuggestions(source string) ([]string, error) {
@@ -1094,4 +1091,109 @@ func (db *DB) GetPlatformSuggestions(source string) ([]string, error) {
 	}
 
 	return names, nil
+}
+
+// ============================================
+// Remote Update Check Helpers
+// ============================================
+
+// MangaXiangxiangInfo holds minimal info needed for update checks.
+type MangaXiangxiangInfo struct {
+	ID                int64
+	XiangxiangURL     string
+	SyncLastFetchedAt *time.Time
+}
+
+// GetAllMangaWithXiangxiangLinks returns manga with a "香香" link that haven't been flagged as updated yet.
+func (db *DB) GetAllMangaWithXiangxiangLinks() ([]MangaXiangxiangInfo, error) {
+	rows, err := db.Query(`
+		SELECT m.id, el.url, m.sync_last_fetched_at
+		FROM manga m
+		JOIN external_links el ON el.manga_id = m.id AND el.label = '香香'
+		WHERE m.has_remote_update = 0
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("query manga with xiangxiang links: %w", err)
+	}
+	defer rows.Close()
+
+	var results []MangaXiangxiangInfo
+	for rows.Next() {
+		var info MangaXiangxiangInfo
+		if err := rows.Scan(&info.ID, &info.XiangxiangURL, &info.SyncLastFetchedAt); err != nil {
+			return nil, fmt.Errorf("scan manga xiangxiang info: %w", err)
+		}
+		results = append(results, info)
+	}
+	return results, nil
+}
+
+// BatchUpdateRemoteStatus updates has_remote_update and update_checked_at for all given manga IDs.
+func (db *DB) BatchUpdateRemoteStatus(updates map[int64]bool) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	now := time.Now().UTC()
+	stmt, err := tx.Prepare(`UPDATE manga SET has_remote_update = ?, update_checked_at = ? WHERE id = ?`)
+	if err != nil {
+		return fmt.Errorf("prepare statement: %w", err)
+	}
+	defer stmt.Close()
+
+	for id, hasUpdate := range updates {
+		if _, err := stmt.Exec(hasUpdate, now, id); err != nil {
+			return fmt.Errorf("update manga %d: %w", id, err)
+		}
+	}
+
+	return tx.Commit()
+}
+
+// GetLastUpdateCheckTime returns the most recent update_checked_at across all manga.
+func (db *DB) GetLastUpdateCheckTime() (*time.Time, error) {
+	var s *string
+	err := db.QueryRow(`SELECT MAX(update_checked_at) FROM manga`).Scan(&s)
+	if err != nil {
+		return nil, fmt.Errorf("get last update check time: %w", err)
+	}
+	if s == nil || *s == "" {
+		return nil, nil
+	}
+	// Try common SQLite datetime formats
+	for _, layout := range []string{
+		"2006-01-02 15:04:05.999999-07:00",
+		"2006-01-02 15:04:05.999999+00:00",
+		"2006-01-02T15:04:05Z",
+		"2006-01-02 15:04:05",
+		time.RFC3339,
+		time.RFC3339Nano,
+		"2006-01-02T15:04:05.000Z",
+	} {
+		if parsed, err := time.Parse(layout, *s); err == nil {
+			return &parsed, nil
+		}
+	}
+	return nil, fmt.Errorf("could not parse time: %s", *s)
+}
+
+// GetUpdatedMangaCount returns the number of manga with has_remote_update = true.
+func (db *DB) GetUpdatedMangaCount() (int, error) {
+	var count int
+	err := db.QueryRow(`SELECT COUNT(*) FROM manga WHERE has_remote_update = 1`).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count updated manga: %w", err)
+	}
+	return count, nil
+}
+
+// ResetRemoteUpdate sets has_remote_update = false for a specific manga.
+func (db *DB) ResetRemoteUpdate(mangaID int64) error {
+	_, err := db.Exec(`UPDATE manga SET has_remote_update = 0 WHERE id = ?`, mangaID)
+	if err != nil {
+		return fmt.Errorf("reset remote update for manga %d: %w", mangaID, err)
+	}
+	return nil
 }
