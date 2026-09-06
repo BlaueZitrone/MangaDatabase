@@ -3,7 +3,7 @@
 # MangaDatabase Restart Utility
 # This script force kills existing backend and frontend processes and restarts them.
 
-BACKEND_PORT=8081
+BACKEND_PORT=8073
 FRONTEND_PORT=5173
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
